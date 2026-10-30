@@ -1,0 +1,3 @@
+com\recurringflex\gateway\JwtAuthFilter.class
+com\recurringflex\gateway\CorsConfig.class
+com\recurringflex\gateway\GatewayApplication.class

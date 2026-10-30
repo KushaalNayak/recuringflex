@@ -1,0 +1,167 @@
+# RecurringFlex — Problem Analysis & Requirement Specification
+
+SOA/Microservices design document for the **RecurringFlex Systems** recurring
+revenue & subscription lifecycle management engine.
+
+---
+
+## 1. Problem Analysis
+
+### 1.1 Background / Context
+
+RecurringFlex Systems sells cloud subscriptions (Basic, Pro, Enterprise, Student)
+on recurring billing plans. Revenue comes from monthly/yearly plans that must be
+tracked through a full lifecycle: created → activated → renewed → expired/cancelled.
+
+Today the company runs a single monolithic application that mixes user management,
+plan/billing rules, payment authorization, and lifecycle processing. New features,
+teams, and scaling demands are breaking that model.
+
+### 1.2 Identified Problems
+
+| # | Problem | Impact |
+|---|---------|--------|
+| P1 | **Monolithic coupling** — users, plans, subscriptions, payments and lifecycle logic live in one deployable unit. | Any change risks the whole application; teams cannot ship independently. |
+| P2 | **Manual renewal/expiry handling** — no automated process flips subscriptions to `EXPIRED` when the term ends. | Revenue leakage, incorrect billing state. |
+| P3 | **No centralized service registry** — services are hard-wired by URL/port. | Cannot scale horizontally, no failover, brittle config. |
+| P4 | **Weak security barrier** — one shared app with coarse access control. | Every business call must re-implement auth; no single choke point to guard API access. |
+| P5 | **Tightly coupled payment flow** — subscription activation bakes payment logic in line. | Cannot swap or mock payment providers; hard to test. |
+| P6 | **No single entry point for clients** — frontends talk to many services directly. | Cross-origin chaos, scattered auth, no centralized routing/CORS. |
+
+### 1.3 Solution Approach (SOA / Microservices)
+
+Decompose the monolith into focused services that communicate only through a
+unified API Gateway:
+
+| Service | Solves | Owns |
+|---|---|---|
+| **EUREKA-SERVER** | P3 (registry) | Service discovery & registration |
+| **API-GATEWAY** | P4, P6 (single entry, JWT guard, routing, CORS) | Routing, auth gate |
+| **USER-SERVICE** | P1 (identity) | Users, roles, password hashing, JWT issue/validate |
+| **SUBSCRIPTION-SERVICE** | P1, P2 (lifecycle) | Plans, activation, renew/cancel, auto-renewal and expiry scheduler |
+| **PAYMENT-SERVICE** | P5 (isolate payment) | Mock payment authorization + ledger |
+
+### 1.4 Core Business Process (to be automated)
+
+1. User registers → receives a **JWT**.
+2. User subscribes to a plan → **activation**: validate user (User Service)
+   → authorize charge (Payment Service) → create `ACTIVE` subscription
+   (`endDate = now + plan.durationDays`).
+3. **Renewal** → extends `endDate`, increments `renewalCount`, re-charges.
+4. **Cancellation** → status `CANCELLED`.
+5. **Auto-renewal / expiry** → scheduler every minute renews eligible `ACTIVE` subscriptions before expiry and flips remaining due `ACTIVE` subscriptions to `EXPIRED`.
+
+---
+
+## 2. Requirement Specification
+
+### 2.1 Functional Requirements
+
+**FR-01 Identity & Authentication**
+- FR-01.1 Register a user with username, email, password (BCrypt-hashed).
+- FR-01.2 Login returns a **JWT** (HS256, shared HMAC secret, 24 h expiry).
+- FR-01.3 Manager default account `admin`/`admin123` seeded on first start.
+
+**FR-02 Security Gate (API Gateway)**
+- FR-02.1 Public routes: `POST /api/auth/register`, `POST /api/auth/login`.
+- FR-02.2 All other `/api/**` routes require a valid `Authorization: Bearer <JWT>`;
+  invalid/missing token → `401 Missing or malformed Authorization header`.
+
+**FR-03 Plan Management (Subscription Service)**
+- FR-03.1 List active plans (`GET /api/plans`), optionally all (`?all=true`).
+- FR-03.2 Create/update/deactivate plans with name, price, durationDays.
+- FR-03.3 Seed default plans (Basic, Pro, Enterprise, Student) on first start.
+
+**FR-04 Subscription Lifecycle**
+- FR-04.1 Activate: validate user → charge via Payment Service → create `ACTIVE`.
+- FR-04.2 Renew: extend `endDate`, increment `renewalCount`, second charge.
+- FR-04.3 Cancel: set status `CANCELLED`.
+- FR-04.4 Expire: scheduled check flips due `ACTIVE` → `EXPIRED`
+  (`GET /api/subscriptions/expire-due` also triggers it manually).
+- FR-04.5 Query all subscriptions, or by user.
+- FR-04.6 Auto-renew active subscriptions within 24 hours of their end date; expire other due subscriptions.
+
+**FR-05 Payment (mock)**
+- FR-05.1 `POST /api/payments/charge` authorizes and records a payment.
+- FR-05.2 List all payments or by user.
+
+**FR-06 Dashboard / Reporting (Frontend)**
+- FR-06.1 Show active/expired/cancelled subscription counts.
+- FR-06.2 Show collected revenue and recent payments.
+
+### 2.2 Non-Functional Requirements
+
+| ID | Requirement | Target |
+|----|-------------|--------|
+| NFR-01 | **Service discovery** | Every service self-registers with Eureka (`@EnableDiscoveryClient`); gateway routes via `lb://SERVICE-ID`. |
+| NFR-02 | **Performance** | Expiry check completes for the full due set within seconds; sub-second gateway routing. |
+| NFR-03 | **Security** | Passwords BCrypt; all service + gateway JWT validation; shared secret stored per-service as `app.jwt.secret`. |
+| NFR-04 | **Reliability** | Subscription service resolves `USER-SERVICE` / `PAYMENT-SERVICE` dynamically from Eureka; no hard-coded URLs. |
+| NFR-05 | **Portability / Testability** | DB via MySQL or embedded H2 (`h2` profile, no install); payment fully mockable. |
+| NFR-06 | **Maintainability** | One business capability per microservice; each has its own schema. |
+| NFR-07 | **Observability** | Eureka dashboard shows registered instances; actuator health endpoints on gateway. |
+
+---
+
+## 3. Microservice Identification
+
+Microservices were identified by **decomposing the monolith by business
+capability** (Domain-Driven bounded contexts), each owning its own data:
+
+| Capability | Service | Own Database | Key Concern / Why isolated |
+|---|---|---|---|
+| Identity & access | `USER-SERVICE` | `recurringflex_users` | User data is private; issues/validates JWT. |
+| Plans + lifecycle | `SUBSCRIPTION-SERVICE` | `recurringflex_subscriptions` | Core business state; owns the scheduler. |
+| Payments | `PAYMENT-SERVICE` | `recurringflex_payments` | Financial records isolated; swappable provider. |
+| Discovery | `EUREKA-SERVER` | – | Registry (infrastructure). |
+| Edge / routing | `API-GATEWAY` | – | Single entry point + JWT guard (infrastructure). |
+
+---
+
+## 4. Service Discovery
+
+- **Eureka Server** (`:8761`) acts as the registry;
+  `register-with-eureka: false`, self-preservation disabled.
+- All services are annotated `@EnableDiscoveryClient` and configured with
+  `eureka.client.service-url.defaultZone: http://localhost:8761/eureka/`.
+- The **Gateway** enables `spring.cloud.gateway.discovery.locator` and routes to
+  services by logical name: `uri: lb://USER-SERVICE`, `lb://SUBSCRIPTION-SERVICE`,
+  `lb://PAYMENT-SERVICE` → load-balanced discovery, no hard-coded IPs.
+- **Feign clients** in Subscription Service (`UserClient`, `PaymentClient`) resolve
+  instances from Eureka and inject a service-level JWT via `FeignClientConfig`.
+
+**Workflow:** Service starts → registers with Eureka → gateway/Feign ask Eureka for
+instances → call routed to a live instance. If a service restarts on a new port, no
+config changes: Eureka re-registers it automatically.
+
+---
+
+## 5. Security Model — JWT Authentication
+
+1. **Issue** — `USER-SERVICE` `JwtUtil.generateToken(...)` returns an HS256 JWT
+   (HMAC-SHA256, shared secret, `expiration: 86400000`) on register/login.
+2. **Guard** — `API-GATEWAY` `JwtAuthFilter` (global filter) validates the header on
+   every request except `/api/auth/**`; rejects with 401 otherwise.
+3. **Validate** — every service (`JwtAuthFilter` + `JwtUtil` in user/subscription/
+   payment) re-validates incoming tokens.
+4. **Scope** — members can access their own subscriptions and payments; manager-only controls
+   are exposed in the same authenticated user workspace.
+5. **Service-to-service** — `FeignClientConfig` attaches a service JWT (same shared
+   secret) so Subscription Service can call User/Payment transparently.
+
+---
+
+## 6. Verification / Acceptance (how to demonstrate)
+
+Run per `README.md` §5 (backend `start-all.bat` or `start-all-demo.bat`, frontend
+`npm run dev`):
+
+1. **Service Discovery (registry + identification):**
+   `http://localhost:8761` → Eureka dashboard lists `API-GATEWAY`, `USER-SERVICE`,
+   `SUBSCRIPTION-SERVICE`, `PAYMENT-SERVICE` as registered instances.
+2. **JWT Authentication:**
+   - `POST /api/auth/login` with `admin`/`admin123` → capture returned JWT.
+   - Call `GET /api/plans` **without** token → `401` from the gateway.
+   - Call with `Authorization: Bearer <JWT>` → `200` plan list.
+3. **Lifecycle:** activate → renew → cancel → run expiry check → observe status
+   transitions `ACTIVE/EXPIRED/CANCELLED` on the Dashboard.
