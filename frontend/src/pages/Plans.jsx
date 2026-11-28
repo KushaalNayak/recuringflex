@@ -20,6 +20,7 @@ export default function Plans() {
   const [plans, setPlans] = useState([])
   const [showForm, setShowForm] = useState(false)
   const [error, setError] = useState('')
+  const [success, setSuccess] = useState('')
   const [editing, setEditing] = useState(null)
   const [form, setForm] = useState(emptyForm)
   const [detailPlan, setDetailPlan] = useState(null)
@@ -73,8 +74,11 @@ export default function Plans() {
 
   const handleDeactivate = async (id) => {
     if (!confirm('Deactivate this plan?')) return
+    setError('')
+    setSuccess('')
     try {
       await planApi.deactivate(id)
+      setSuccess('Plan deactivated. Existing subscriptions were kept.')
       load()
     } catch {
       setError('Failed to deactivate plan.')
@@ -83,11 +87,26 @@ export default function Plans() {
 
   const handleDelete = async (plan) => {
     if (!confirm(`Permanently delete ${plan.name}? This cannot be undone.`)) return
+    setError('')
+    setSuccess('')
     try {
       await planApi.remove(plan.id)
+      setSuccess('Plan deleted.')
       load()
     } catch (err) {
-      setError(err.response?.data?.message || err.response?.data?.error || 'Failed to delete plan.')
+      const message = err.response?.data?.message || err.response?.data?.error || ''
+      if (message.includes('existing subscriptions')) {
+        if (!confirm(`${plan.name} still has subscriptions, so it cannot be permanently deleted. Deactivate it instead?`)) return
+        try {
+          await planApi.deactivate(plan.id)
+          setSuccess('Plan deactivated. Existing subscriptions were kept.')
+          load()
+        } catch {
+          setError('Failed to deactivate plan.')
+        }
+        return
+      }
+      setError(message || 'Failed to delete plan.')
     }
   }
 
@@ -130,6 +149,7 @@ export default function Plans() {
         )}
       </div>
       {error && <div className="error-msg">{error}</div>}
+      {success && <div className="success-msg">{success}</div>}
 
       {canManage && showForm && (
         <div className="table-card" style={{ marginBottom: 24 }}>
@@ -183,7 +203,7 @@ export default function Plans() {
               {p.active && <button className="btn btn-success btn-sm" onClick={() => openSubscribe(p)}>Subscribe</button>}
               {canManage && <button className="btn btn-outline btn-sm" onClick={() => startEdit(p)}>Edit</button>}
               {canManage && p.active && <button className="btn btn-danger btn-sm" onClick={() => handleDeactivate(p.id)}>Deactivate</button>}
-              {canManage && <button className="btn btn-danger btn-sm" onClick={() => handleDelete(p)}>Delete</button>}
+              {canManage && <button className="btn btn-danger btn-sm" onClick={() => handleDelete(p)}>Delete unused plan</button>}
             </div>
           </div>
         ))}

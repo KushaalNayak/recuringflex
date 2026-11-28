@@ -10,6 +10,7 @@ import Subscriptions from './pages/Subscriptions.jsx'
 import Payments from './pages/Payments.jsx'
 import Insights from './pages/Insights.jsx'
 import Notifications from './pages/Notifications.jsx'
+import AdminMail from './pages/AdminMail.jsx'
 import OAuthCallback from './pages/OAuthCallback.jsx'
 import Layout from './components/Layout.jsx'
 
@@ -32,6 +33,7 @@ export default function App() {
         <Route path="payments" element={<Payments />} />
         <Route path="insights" element={<Insights />} />
         <Route path="notifications" element={<Notifications />} />
+        <Route path="admin/mail" element={<AdminMail />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

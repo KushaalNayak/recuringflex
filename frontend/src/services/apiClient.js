@@ -44,5 +44,10 @@ export const notificationApi = {
   getByUser: (userId) => api.get(`/notifications/user/${userId}`),
   getUnreadCount: (userId) => api.get(`/notifications/user/${userId}/unread-count`),
   markRead: (id, userId) => api.post(`/notifications/${id}/read`, null, { params: { userId } }),
-  markAllRead: (userId) => api.post(`/notifications/user/${userId}/read-all`)
+  markAllRead: (userId) => api.post(`/notifications/user/${userId}/read-all`),
+  send: (data) => api.post('/notifications/send', data)
+}
+
+export const mailApi = {
+  send: (data) => api.post('/notifications/send-mail', data)
 }

@@ -5,6 +5,17 @@ const baseURL = configuredBaseUrl.endsWith('/api') ? configuredBaseUrl : `${conf
 
 const api = axios.create({ baseURL })
 
+const isTokenExpired = (token) => {
+  try {
+    let payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+    while (payload.length % 4) payload += '='
+    const claims = JSON.parse(atob(payload))
+    return !claims.exp || Date.now() >= claims.exp * 1000
+  } catch {
+    return true
+  }
+}
+
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem('token')
   if (token) {
@@ -16,10 +27,11 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response && error.response.status === 401) {
+    const token = localStorage.getItem('token')
+    if (error.response?.status === 401 && error.config?.method !== 'options' && (!token || isTokenExpired(token))) {
       localStorage.removeItem('token')
       localStorage.removeItem('user')
-            if (window.location.pathname !== '/login' && !window.location.pathname.startsWith('/login')) {
+      if (window.location.pathname !== '/login' && !window.location.pathname.startsWith('/login')) {
         window.location.href = '/login'
       }
     }
