@@ -3,9 +3,9 @@
 This guide explains how to run the automated tests for the RecurringFlex backend.
 The suite contains three layers:
 
-1. **Unit tests** — Mockito/AssertJ tests with no Spring context, database, or network.
-2. **Integration tests** — Spring Boot `@SpringBootTest` + MockMvc against an in-memory H2 database; Feign clients are mocked.
-3. **Contract tests** — Jackson serialization tests that lock the JSON field names consumed by the frontend and other services.
+1. **Unit test** — Mockito/AssertJ tests with no Spring context, database, or network.
+2. **Integration test** — Spring Boot `@SpringBootTest` + MockMvc against an in-memory H2 database; Feign clients are mocked.
+3. **Contract test** — Jackson serialization tests that lock the JSON field names consumed by the frontend and other services.
 
 No MySQL, Eureka, API gateway, or running service is required. The Maven wrapper is included in `backend/`.
 

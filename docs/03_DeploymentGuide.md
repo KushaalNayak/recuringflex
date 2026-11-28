@@ -152,4 +152,6 @@ The deployment images contain the latest validated backend code, including:
 * **Lifecycle check:** `POST http://localhost:8080/api/subscriptions/expire-due` creates expiry reminders, renews due auto-renew subscriptions, and expires overdue subscriptions; the alert shows all three counts. The background scheduler is opt-in with `SCHEDULER_ENABLED=true`; local startup seeds two demo subscriptions for the check with `SEED_DEMO_SUBSCRIPTIONS=true` (disabled on Render).
 * **Automated evidence:** `.\mvnw.cmd clean test` runs unit, MockMvc/H2 integration, and JSON contract tests; `npm test` runs frontend calendar tests. Deployment JARs are rebuilt with `.\mvnw.cmd package -DskipTests -q`. See `docs/02_HowToRunJUnitTests.md` for commands and test responsibilities.
 
-Seeded demo credentials for local verification are `admin` / `admin123` for the admin role; create a regular user through `POST http://localhost:8080/api/auth/register`. Change the seeded password before any public deployment.
+
+
+
