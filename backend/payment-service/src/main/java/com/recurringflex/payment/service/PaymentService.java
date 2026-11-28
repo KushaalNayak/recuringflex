@@ -17,9 +17,11 @@ public class PaymentService {
     private static final Logger log = LoggerFactory.getLogger(PaymentService.class);
 
     private final PaymentRepository paymentRepository;
+    private final InvoiceService invoiceService;
 
-    public PaymentService(PaymentRepository paymentRepository) {
+    public PaymentService(PaymentRepository paymentRepository, InvoiceService invoiceService) {
         this.paymentRepository = paymentRepository;
+        this.invoiceService = invoiceService;
     }
 
     public Payment charge(Map<String, Object> request) {
@@ -50,6 +52,9 @@ public class PaymentService {
         Payment payment = new Payment(userId, amount, currency, method, status, referenceId, description);
         payment = paymentRepository.save(payment);
         log.info("Mock payment authorization [{}] reference={} amount={} {}", payment.getId(), referenceId, amount, status);
+        if ("SUCCESS".equals(status)) {
+            invoiceService.createForPayment(payment);
+        }
         return payment;
     }
 

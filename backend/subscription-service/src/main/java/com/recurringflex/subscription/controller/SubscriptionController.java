@@ -1,10 +1,12 @@
 package com.recurringflex.subscription.controller;
 
 import com.recurringflex.subscription.model.ActivateRequest;
+import jakarta.validation.Valid;
 import com.recurringflex.subscription.model.Subscription;
 import com.recurringflex.subscription.service.SubscriptionService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -22,7 +24,7 @@ public class SubscriptionController {
     }
 
     @PostMapping("/activate")
-    public ResponseEntity<?> activate(@RequestBody ActivateRequest request, Authentication authentication) {
+    public ResponseEntity<?> activate(@Valid @RequestBody ActivateRequest request, Authentication authentication) {
         if (!canAccessUser(authentication, request.getUserId())) {
             return forbidden("You can only activate a subscription for your own account.");
         }
@@ -61,11 +63,9 @@ public class SubscriptionController {
         }
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping
-    public ResponseEntity<?> getAll(Authentication authentication) {
-        if (!hasRole(authentication, "ADMIN") && !hasRole(authentication, "SERVICE")) {
-            return forbidden("Only workspace managers can view all subscriptions.");
-        }
+    public ResponseEntity<?> getAll() {
         return ResponseEntity.ok(subscriptionService.getAllSubscriptions());
     }
 
@@ -90,25 +90,22 @@ public class SubscriptionController {
         }
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/expire-due")
-    public ResponseEntity<?> expireDue(Authentication authentication) {
-        if (!hasRole(authentication, "ADMIN") && !hasRole(authentication, "SERVICE")) {
-            return forbidden("Only workspace managers can run the lifecycle check.");
-        }
+    public ResponseEntity<?> expireDue() {
         int renewed = subscriptionService.renewDueSubscriptions();
         int expired = subscriptionService.expireDueSubscriptions();
         return ResponseEntity.ok(Map.of("renewed", renewed, "expired", expired));
     }
 
     private boolean canAccessUser(Authentication authentication, Long userId) {
-        return userId != null && (hasRole(authentication, "ADMIN")
-                || hasRole(authentication, "SERVICE")
-                || (authentication != null && userId.toString().equals(authentication.getName())));
-    }
-
-    private boolean hasRole(Authentication authentication, String role) {
-        return authentication != null && authentication.getAuthorities().stream()
-                .anyMatch(authority -> authority.getAuthority().equals("ROLE_" + role));
+        if (userId == null || authentication == null || authentication.getName() == null) {
+            return false;
+        }
+        boolean privileged = authentication.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority())
+                        || "ROLE_SERVICE".equals(authority.getAuthority()));
+        return privileged || authentication.getName().equals(String.valueOf(userId));
     }
 
     private ResponseEntity<Map<String, String>> forbidden(String message) {

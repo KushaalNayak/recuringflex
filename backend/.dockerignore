@@ -1,0 +1,17 @@
+**/target/
+*/target/
+.git/
+.gitignore
+.metadata/
+.settings/
+.project
+.classpath
+.factorypath
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+*.log
+*.class
+.DS_Store

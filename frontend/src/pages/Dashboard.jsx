@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext.jsx'
 
 export default function Dashboard() {
   const { user } = useAuth()
-  const canManage = user?.role === 'ADMIN'
+  const canManage = true
   const [stats, setStats] = useState({ active: 0, expired: 0, cancelled: 0, total: 0 })
   const [revenue, setRevenue] = useState(0)
   const [recentSubs, setRecentSubs] = useState([])
@@ -115,7 +115,6 @@ export default function Dashboard() {
             <div className="toolbar" style={{ margin: 0 }}>
               <NavLink to="/app/plans" className="btn btn-primary btn-sm">Browse plans</NavLink>
               <NavLink to="/app/subscriptions" className="btn btn-outline btn-sm">View subscriptions</NavLink>
-              {canManage && <NavLink to="/app/users" className="btn btn-outline btn-sm">Manage users</NavLink>}
             </div>
           </div>
 

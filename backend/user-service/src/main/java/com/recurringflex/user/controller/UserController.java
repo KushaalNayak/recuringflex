@@ -6,6 +6,7 @@ import com.recurringflex.user.model.UserResponse;
 import com.recurringflex.user.service.UserService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -39,11 +40,13 @@ public class UserController {
         }
     }
 
+    @PreAuthorize("hasRole('ADMIN') or hasRole('SERVICE')")
     @GetMapping("/users")
     public ResponseEntity<List<UserResponse>> getAllUsers() {
         return ResponseEntity.ok(userService.getAllUsers());
     }
 
+    @PreAuthorize("hasRole('ADMIN') or hasRole('SERVICE')")
     @PostMapping("/users")
     public ResponseEntity<?> createUser(@RequestBody AuthRequest request) {
         try {

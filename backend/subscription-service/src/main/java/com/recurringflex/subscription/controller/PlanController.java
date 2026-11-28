@@ -1,13 +1,11 @@
 package com.recurringflex.subscription.controller;
 
 import com.recurringflex.subscription.model.Plan;
+import jakarta.validation.Valid;
 import com.recurringflex.subscription.service.PlanService;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/plans")
@@ -20,43 +18,31 @@ public class PlanController {
     }
 
     @GetMapping
-    public ResponseEntity<?> getAllPlans(@RequestParam(defaultValue = "false") boolean all,
-                                         Authentication authentication) {
-        if (all && !hasRole(authentication, "ADMIN") && !hasRole(authentication, "SERVICE")) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                    .body(Map.of("error", "Only workspace managers can view inactive plans."));
-        }
+    public ResponseEntity<?> getAllPlans(@RequestParam(defaultValue = "false") boolean all) {
         return ResponseEntity.ok(planService.getAllPlans(all));
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<?> getPlanById(@PathVariable Long id, Authentication authentication) {
-        Plan plan = planService.getPlanById(id);
-        if (!plan.isActive() && !hasRole(authentication, "ADMIN") && !hasRole(authentication, "SERVICE")) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                    .body(Map.of("error", "Only workspace managers can view inactive plans."));
-        }
-        return ResponseEntity.ok(plan);
+    public ResponseEntity<?> getPlanById(@PathVariable Long id) {
+        return ResponseEntity.ok(planService.getPlanById(id));
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping
-    public ResponseEntity<Plan> createPlan(@RequestBody Plan plan) {
+    public ResponseEntity<Plan> createPlan(@Valid @RequestBody Plan plan) {
         return ResponseEntity.ok(planService.createPlan(plan));
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/{id}")
-    public ResponseEntity<Plan> updatePlan(@PathVariable Long id, @RequestBody Plan plan) {
+    public ResponseEntity<Plan> updatePlan(@PathVariable Long id, @Valid @RequestBody Plan plan) {
         return ResponseEntity.ok(planService.updatePlan(id, plan));
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deactivatePlan(@PathVariable Long id) {
         planService.deactivatePlan(id);
         return ResponseEntity.noContent().build();
-    }
-
-    private boolean hasRole(Authentication authentication, String role) {
-        return authentication != null && authentication.getAuthorities().stream()
-                .anyMatch(authority -> authority.getAuthority().equals("ROLE_" + role));
     }
 }

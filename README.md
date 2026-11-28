@@ -228,3 +228,13 @@ D:\ABC SOA PROJECT
   `ACTIVE` subscriptions to `EXPIRED`.
 
 **Ports summary:** Eureka `8761` · Gateway `8080` · User `8081` · Subscription `8082` · Payment `8083` · Frontend `5173`
+
+---
+
+## 10. Deployment documentation
+
+* Docker Compose, health checks, and cloud-readiness: `docs/03_DeploymentGuide.md`
+* Vercel frontend + Render backend Blueprint steps: `docs/04_VercelRenderDeployment.md`
+* Test commands and coverage: `docs/02_HowToRunJUnitTests.md`
+
+Render Blueprint: `render.yaml` (root). Vercel SPA config: `frontend/vercel.json`.

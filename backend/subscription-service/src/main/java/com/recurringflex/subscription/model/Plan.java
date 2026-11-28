@@ -1,6 +1,11 @@
 package com.recurringflex.subscription.model;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+
 import java.math.BigDecimal;
 
 @Entity
@@ -11,6 +16,7 @@ public class Plan {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @NotBlank(message = "name is required")
     @Column(nullable = false, length = 100)
     private String name;
 
@@ -20,13 +26,17 @@ public class Plan {
     @Column(length = 2000)
     private String features;
 
+    @NotNull(message = "price is required")
+    @DecimalMin(value = "0.00", message = "price must not be negative")
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal price;
 
+    @NotNull(message = "billingCycle is required")
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private BillingCycle billingCycle;
 
+    @Min(value = 0, message = "durationDays must not be negative")
     @Column(name = "duration_days", nullable = false)
     private int durationDays;
 

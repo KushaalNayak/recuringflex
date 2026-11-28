@@ -8,17 +8,11 @@ import Dashboard from './pages/Dashboard.jsx'
 import Plans from './pages/Plans.jsx'
 import Subscriptions from './pages/Subscriptions.jsx'
 import Payments from './pages/Payments.jsx'
-import Users from './pages/Users.jsx'
 import Layout from './components/Layout.jsx'
 
 function ProtectedRoute({ children }) {
   const { token } = useAuth()
   return token ? children : <Navigate to="/login" replace />
-}
-
-function ManagerRoute({ children }) {
-  const { user } = useAuth()
-  return user?.role === 'ADMIN' ? children : <Navigate to="/app" replace />
 }
 
 export default function App() {
@@ -32,7 +26,6 @@ export default function App() {
         <Route path="plans" element={<Plans />} />
         <Route path="subscriptions" element={<Subscriptions />} />
         <Route path="payments" element={<Payments />} />
-        <Route path="users" element={<ManagerRoute><Users /></ManagerRoute>} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

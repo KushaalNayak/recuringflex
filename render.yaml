@@ -1,0 +1,107 @@
+envVarGroups:
+  - name: recurringflex-shared
+    envVars:
+      - key: EUREKA_CLIENT_SERVICEURL_DEFAULTZONE
+        value: http://recurringflex-eureka:10000/eureka/
+      - key: EUREKA_INSTANCE_PREFER_IP_ADDRESS
+        value: "false"
+      - key: APP_JWT_SECRET
+        generateValue: true
+
+services:
+  - type: pserv
+    name: recurringflex-eureka
+    runtime: docker
+    region: oregon
+    plan: starter
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    envVars:
+      - key: JAR_MODULE
+        value: eureka-server
+      - key: PORT
+        value: "10000"
+      - fromGroup: recurringflex-shared
+
+  - type: web
+    name: recurringflex-gateway
+    runtime: docker
+    region: oregon
+    plan: starter
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: JAR_MODULE
+        value: api-gateway
+      - key: PORT
+        value: "10000"
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      - fromGroup: recurringflex-shared
+
+  - type: pserv
+    name: recurringflex-user-service
+    runtime: docker
+    region: oregon
+    plan: starter
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    envVars:
+      - key: JAR_MODULE
+        value: user-service
+      - key: PORT
+        value: "10000"
+      - key: EUREKA_INSTANCE_HOSTNAME
+        value: recurringflex-user-service
+      - key: SPRING_DATASOURCE_URL
+        sync: false
+      - key: SPRING_DATASOURCE_USERNAME
+        sync: false
+      - key: SPRING_DATASOURCE_PASSWORD
+        sync: false
+      - fromGroup: recurringflex-shared
+
+  - type: pserv
+    name: recurringflex-subscription-service
+    runtime: docker
+    region: oregon
+    plan: starter
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    envVars:
+      - key: JAR_MODULE
+        value: subscription-service
+      - key: PORT
+        value: "10000"
+      - key: EUREKA_INSTANCE_HOSTNAME
+        value: recurringflex-subscription-service
+      - key: SPRING_DATASOURCE_URL
+        sync: false
+      - key: SPRING_DATASOURCE_USERNAME
+        sync: false
+      - key: SPRING_DATASOURCE_PASSWORD
+        sync: false
+      - fromGroup: recurringflex-shared
+
+  - type: pserv
+    name: recurringflex-payment-service
+    runtime: docker
+    region: oregon
+    plan: starter
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    envVars:
+      - key: JAR_MODULE
+        value: payment-service
+      - key: PORT
+        value: "10000"
+      - key: EUREKA_INSTANCE_HOSTNAME
+        value: recurringflex-payment-service
+      - key: SPRING_DATASOURCE_URL
+        sync: false
+      - key: SPRING_DATASOURCE_USERNAME
+        sync: false
+      - key: SPRING_DATASOURCE_PASSWORD
+        sync: false
+      - fromGroup: recurringflex-shared

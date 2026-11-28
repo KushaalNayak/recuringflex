@@ -1,7 +1,15 @@
 package com.recurringflex.subscription.model;
 
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+
 public class ActivateRequest {
+    @NotNull(message = "userId is required")
+    @Positive(message = "userId must be positive")
     private Long userId;
+
+    @NotNull(message = "planId is required")
+    @Positive(message = "planId must be positive")
     private Long planId;
     private boolean autoRenew = true;
 

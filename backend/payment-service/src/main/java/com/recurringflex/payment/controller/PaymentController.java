@@ -1,9 +1,12 @@
 package com.recurringflex.payment.controller;
 
+import com.recurringflex.payment.model.Invoice;
 import com.recurringflex.payment.model.Payment;
+import com.recurringflex.payment.service.InvoiceService;
 import com.recurringflex.payment.service.PaymentService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -15,9 +18,11 @@ import java.util.Map;
 public class PaymentController {
 
     private final PaymentService paymentService;
+    private final InvoiceService invoiceService;
 
-    public PaymentController(PaymentService paymentService) {
+    public PaymentController(PaymentService paymentService, InvoiceService invoiceService) {
         this.paymentService = paymentService;
+        this.invoiceService = invoiceService;
     }
 
     @PostMapping("/charge")
@@ -33,11 +38,30 @@ public class PaymentController {
         }
     }
 
-    @GetMapping
-    public ResponseEntity<?> getAll(Authentication authentication) {
-        if (!hasRole(authentication, "ADMIN")) {
-            return forbidden("Only workspace managers can view all payments.");
+    @GetMapping("/invoices/user/{userId}")
+    public ResponseEntity<?> getInvoicesByUser(@PathVariable Long userId, Authentication authentication) {
+        if (!canAccessUser(authentication, userId)) {
+            return forbidden("You can only view your own invoices.");
         }
+        return ResponseEntity.ok(invoiceService.getByUser(userId));
+    }
+
+    @GetMapping("/invoices/{invoiceNumber}")
+    public ResponseEntity<?> getInvoice(@PathVariable String invoiceNumber, Authentication authentication) {
+        try {
+            Invoice invoice = invoiceService.getByNumber(invoiceNumber);
+            if (!canAccessUser(authentication, invoice.getUserId())) {
+                return forbidden("You can only view your own invoices.");
+            }
+            return ResponseEntity.ok(invoice);
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error(e));
+        }
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @GetMapping
+    public ResponseEntity<?> getAll() {
         return ResponseEntity.ok(paymentService.getAllPayments());
     }
 
@@ -62,14 +86,13 @@ public class PaymentController {
     }
 
     private boolean canAccessUser(Authentication authentication, Long userId) {
-        return userId != null && (hasRole(authentication, "ADMIN")
-                || hasRole(authentication, "SERVICE")
-                || (authentication != null && userId.toString().equals(authentication.getName())));
-    }
-
-    private boolean hasRole(Authentication authentication, String role) {
-        return authentication != null && authentication.getAuthorities().stream()
-                .anyMatch(authority -> authority.getAuthority().equals("ROLE_" + role));
+        if (userId == null || authentication == null || authentication.getName() == null) {
+            return false;
+        }
+        boolean privileged = authentication.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority())
+                        || "ROLE_SERVICE".equals(authority.getAuthority()));
+        return privileged || authentication.getName().equals(String.valueOf(userId));
     }
 
     private ResponseEntity<Map<String, String>> forbidden(String message) {
