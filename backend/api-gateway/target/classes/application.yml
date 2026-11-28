@@ -1,5 +1,5 @@
 server:
-  port: 8080
+  port: ${PORT:8080}
 
 spring:
   application:
@@ -11,6 +11,10 @@ spring:
           enabled: true
           lower-case-service-id: true
       routes:
+        - id: user-service-oauth
+          uri: lb://USER-SERVICE
+          predicates:
+            - Path=/oauth2/**,/login/oauth2/**
         - id: user-service-auth
           uri: lb://USER-SERVICE
           predicates:
@@ -27,6 +31,14 @@ spring:
           uri: lb://SUBSCRIPTION-SERVICE
           predicates:
             - Path=/api/subscriptions/**
+        - id: subscription-service-analytics
+          uri: lb://SUBSCRIPTION-SERVICE
+          predicates:
+            - Path=/api/analytics/**
+        - id: subscription-service-notifications
+          uri: lb://SUBSCRIPTION-SERVICE
+          predicates:
+            - Path=/api/notifications/**
         - id: payment-service-payments
           uri: lb://PAYMENT-SERVICE
           predicates:
@@ -35,13 +47,18 @@ spring:
 eureka:
   client:
     service-url:
-      defaultZone: http://localhost:8761/eureka/
+      defaultZone: ${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE:http://localhost:8761/eureka/}
+    registry-fetch-interval-seconds: 5
   instance:
-    prefer-ip-address: true
+    prefer-ip-address: ${EUREKA_INSTANCE_PREFER_IP_ADDRESS:true}
+    hostname: ${EUREKA_INSTANCE_HOSTNAME:localhost}
 
 app:
   jwt:
-    secret: RecurringFlexSuperSecretKeyForJWT2024JwtHmacSha256
+    secret: ${APP_JWT_SECRET:RecurringFlexSuperSecretKeyForJWT2024JwtHmacSha256}
+
+cors:
+  allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:3000,https://*.vercel.app,https://*.netlify.app}
 
 management:
   endpoints:
