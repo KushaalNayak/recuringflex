@@ -147,4 +147,6 @@ The deployment images contain the latest validated backend code, including:
 * **New invoice feature:** successful charges create an invoice automatically. Read them through `GET http://localhost:8080/api/payments/invoices/user/{userId}` (own account or `ADMIN`/`ROLE_SERVICE`) or `GET http://localhost:8080/api/payments/invoices/{invoiceNumber}`.
 * **Automated evidence:** `.\mvnw.cmd clean test` runs unit, MockMvc/H2 integration, and JSON contract tests. Deployment JARs are rebuilt with `.\mvnw.cmd package -DskipTests -q`. See `docs/02_HowToRunJUnitTests.md` for commands and test responsibilities.
 
-Seeded demo credentials for local verification are `admin` / `admin123` for the admin role; create a regular user through `POST http://localhost:8080/api/auth/register`. Change the seeded password before any public deployment.
+
+
+
