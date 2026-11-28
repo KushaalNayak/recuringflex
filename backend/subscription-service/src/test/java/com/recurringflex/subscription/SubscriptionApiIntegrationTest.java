@@ -6,11 +6,14 @@ import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.security.Keys;
 import com.recurringflex.subscription.client.PaymentClient;
 import com.recurringflex.subscription.client.UserClient;
+import com.recurringflex.subscription.model.MailRequest;
 import com.recurringflex.subscription.model.Plan;
 import com.recurringflex.subscription.model.Subscription;
 import com.recurringflex.subscription.model.SubscriptionStatus;
 import com.recurringflex.subscription.repository.PlanRepository;
 import com.recurringflex.subscription.repository.SubscriptionRepository;
+import com.recurringflex.subscription.service.AdminNotificationService;
+import com.recurringflex.subscription.service.EmailService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,9 +27,13 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.Date;
+import java.util.List;
 import java.util.Map;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -56,6 +63,12 @@ class SubscriptionApiIntegrationTest {
 
     @MockBean
     private PaymentClient paymentClient;
+
+    @MockBean
+    private EmailService emailService;
+
+    @MockBean
+    private AdminNotificationService adminNotificationService;
 
     @BeforeEach
     void stubRemoteServices() {
@@ -129,8 +142,51 @@ class SubscriptionApiIntegrationTest {
                         .header("Authorization", "Bearer " + token(1L, "ADMIN")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.reminders").exists())
+                .andExpect(jsonPath("$.emails").exists())
                 .andExpect(jsonPath("$.renewed").value(1))
                 .andExpect(jsonPath("$.expired").value(1));
+    }
+
+    @Test
+    void adminCanSendMailFromDashboard() throws Exception {
+        mockMvc.perform(post("/api/notifications/send-mail")
+                        .header("Authorization", "Bearer " + token(1L, "ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json(Map.of("to", "alice@example.com", "subject", "Hello", "body", "Body"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sent").value(true));
+        verify(emailService).sendAdminMail(any(MailRequest.class));
+    }
+
+    @Test
+    void sendingMailRequiresAdminRole() throws Exception {
+        mockMvc.perform(post("/api/notifications/send-mail")
+                        .header("Authorization", "Bearer " + token(42L, "USER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json(Map.of("to", "alice@example.com", "subject", "Hello", "body", "Body"))))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void adminCanSendInAppNotification() throws Exception {
+        when(adminNotificationService.send(anyList(), anyString(), anyString())).thenReturn(2);
+
+        mockMvc.perform(post("/api/notifications/send")
+                        .header("Authorization", "Bearer " + token(1L, "ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json(Map.of("userIds", List.of(42, 43), "title", "Hello", "message", "Body"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.created").value(2));
+        verify(adminNotificationService).send(List.of(42L, 43L), "Hello", "Body");
+    }
+
+    @Test
+    void sendingNotificationRequiresAdminRole() throws Exception {
+        mockMvc.perform(post("/api/notifications/send")
+                        .header("Authorization", "Bearer " + token(42L, "USER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json(Map.of("userIds", List.of(42), "title", "Hello", "message", "Body"))))
+                .andExpect(status().isForbidden());
     }
 
     @Test

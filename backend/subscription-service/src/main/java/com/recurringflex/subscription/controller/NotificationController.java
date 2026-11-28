@@ -1,7 +1,12 @@
 package com.recurringflex.subscription.controller;
 
+import com.recurringflex.subscription.model.AdminNotificationRequest;
+import com.recurringflex.subscription.model.MailRequest;
 import com.recurringflex.subscription.model.Notification;
+import com.recurringflex.subscription.service.AdminNotificationService;
+import com.recurringflex.subscription.service.EmailService;
 import com.recurringflex.subscription.service.NotificationService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -16,15 +21,43 @@ import java.util.Map;
 public class NotificationController {
 
     private final NotificationService notificationService;
+    private final EmailService emailService;
+    private final AdminNotificationService adminNotificationService;
 
-    public NotificationController(NotificationService notificationService) {
+    public NotificationController(NotificationService notificationService, EmailService emailService,
+                                  AdminNotificationService adminNotificationService) {
         this.notificationService = notificationService;
+        this.emailService = emailService;
+        this.adminNotificationService = adminNotificationService;
     }
 
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping
     public ResponseEntity<List<Notification>> getAll() {
         return ResponseEntity.ok(notificationService.getAll());
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @PostMapping("/send-mail")
+    public ResponseEntity<?> sendMail(@Valid @RequestBody MailRequest request) {
+        try {
+            emailService.sendAdminMail(request);
+            return ResponseEntity.ok(Map.of("sent", true));
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(error(e));
+        }
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @PostMapping("/send")
+    public ResponseEntity<?> sendNotification(@Valid @RequestBody AdminNotificationRequest request) {
+        try {
+            int created = adminNotificationService.send(
+                    request.getUserIds(), request.getTitle(), request.getMessage());
+            return ResponseEntity.ok(Map.of("created", created));
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(error(e));
+        }
     }
 
     @GetMapping("/user/{userId}")

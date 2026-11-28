@@ -96,6 +96,7 @@ public class SubscriptionController {
         SubscriptionService.LifecycleCheckResult result = subscriptionService.runLifecycleCheck();
         return ResponseEntity.ok(Map.of(
                 "reminders", result.reminders(),
+                "emails", result.emails(),
                 "renewed", result.renewed(),
                 "expired", result.expired()));
     }

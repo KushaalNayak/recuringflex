@@ -2,6 +2,8 @@ server:
   port: 8082
 
 spring:
+  config:
+    import: optional:file:.env[.properties]
   application:
     name: SUBSCRIPTION-SERVICE
   datasource:
@@ -17,6 +19,18 @@ spring:
       hibernate:
         dialect: org.hibernate.dialect.MySQLDialect
         format_sql: true
+  mail:
+    host: ${MAIL_HOST:smtp.gmail.com}
+    port: ${MAIL_PORT:587}
+    username: ${GMAIL_USERNAME:}
+    password: ${GMAIL_APP_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
 
 eureka:
   client:
@@ -28,6 +42,10 @@ eureka:
 app:
   jwt:
     secret: RecurringFlexSuperSecretKeyForJWT2024JwtHmacSha256
+  mail:
+    enabled: ${MAIL_ENABLED:false}
+    from: ${MAIL_FROM:${GMAIL_USERNAME:}}
+    from-name: ${MAIL_FROM_NAME:RecurringFlex}
   scheduler:
     enabled: ${SCHEDULER_ENABLED:false}
   seed-demo-subscriptions: ${SEED_DEMO_SUBSCRIPTIONS:true}

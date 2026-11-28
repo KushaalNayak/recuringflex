@@ -172,7 +172,9 @@ curl http://localhost:8080/api/payments -H "Authorization: Bearer <TOKEN>"
 | POST | `/api/subscriptions/{id}/cancel` | owner/manager JWT | cancel |
 | GET | `/api/subscriptions` | manager JWT | all subscriptions |
 | GET | `/api/subscriptions/user/{userId}` | owner/manager JWT | user's subscriptions |
-| POST | `/api/subscriptions/expire-due` | manager JWT | create reminders, renew due auto-renew subscriptions, and expire the rest |
+| POST | `/api/subscriptions/expire-due` | manager JWT | create reminders, send expiry emails, renew due auto-renew subscriptions, and expire the rest |
+| POST | `/api/notifications/send-mail` | manager JWT | send an email through the configured Gmail SMTP account |
+| POST | `/api/notifications/send` | manager JWT | send in-app notifications to selected users |
 
 ### Payment Service (mock)
 | Method | Path | Auth | Description |
@@ -216,6 +218,9 @@ D:\ABC SOA PROJECT
 - **Shared JWT secret:** configured once per service as `app.jwt.secret`
   (`RecurringFlexSuperSecretKeyForJWT2024JwtHmacSha256`) — all services + gateway validate
   the same tokens (HMAC-SHA256, JJWT).
+- **Gmail SMTP:** subscription service mail is opt-in with `MAIL_ENABLED=true`; edit `backend\.env`
+  and set `GMAIL_USERNAME`, `GMAIL_APP_PASSWORD`, `MAIL_FROM`, and `MAIL_FROM_NAME`. Use a Google App Password, not the
+  OAuth client secret. Never put these values in `frontend\.env.local`; Expiry emails are sent about three days before the subscription end date.
 - **Gateway:** rejects invalid/missing tokens (`JwtAuthFilter.java`) before routing; public
   path is `/api/auth/**`.
 - **Unified panel:** authenticated users share one workspace. Member actions are scoped to the

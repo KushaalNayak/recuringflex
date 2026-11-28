@@ -94,6 +94,23 @@ class NotificationServiceTest {
                 .hasMessage("You are not allowed to modify this notification");
     }
 
+    @Test
+    void createForUserSavesAdminNotificationWithSentinelSubscriptionId() {
+        when(notificationRepository.save(any(Notification.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        service.createForUser(42L, NotificationType.ADMIN_MESSAGE, "Hello", "Body");
+
+        ArgumentCaptor<Notification> captor = ArgumentCaptor.forClass(Notification.class);
+        verify(notificationRepository).save(captor.capture());
+        Notification saved = captor.getValue();
+        assertThat(saved.getUserId()).isEqualTo(42L);
+        assertThat(saved.getSubscriptionId()).isEqualTo(0L);
+        assertThat(saved.getType()).isEqualTo(NotificationType.ADMIN_MESSAGE);
+        assertThat(saved.getTitle()).isEqualTo("Hello");
+        assertThat(saved.getMessage()).isEqualTo("Body");
+    }
+
     private Subscription subscription() {
         Plan plan = new Plan("Pro", "desc", "features", new BigDecimal("9.99"), BillingCycle.MONTHLY, 30);
         plan.setId(3L);

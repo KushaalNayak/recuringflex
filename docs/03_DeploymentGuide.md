@@ -53,7 +53,7 @@ docker compose ps
 
 Only the API Gateway module includes Spring Boot Actuator; the other backend modules do not, so their Compose health checks verify the listening TCP port while the gateway exposes a real HTTP health endpoint. `mysqladmin ping` gates startup of every database-backed service.
 
-The frontend container serves port `80` internally, mapped to host port `3000`, and its Nginx config provides SPA fallback plus reverse proxies for `/api/`, `/oauth2/`, and `/login/oauth2/` to `http://api-gateway:8080`. Host port `5173` is only used by the local Vite dev server (`npm install && npm run dev`); it is not used by the Docker deployment.
+The frontend container serves port `80` internally, mapped to host port `3000`, and its Nginx config provides SPA fallback plus reverse proxies for `/api/`, `/oauth2/`, and `/login/oauth2/` to `http://api-gateway:8080`. Host port `5173` is only used by the local Vite dev server (`npm install && npm run dev`); it is not used by the Docker deployment. For local Vite, keep `VITE_API_URL=/api` in `frontend/.env.local` so requests stay same-origin and CORS preflights do not return `401`.
 
 ## 4. Logs and operations
 
@@ -147,9 +147,25 @@ The deployment images contain the latest validated backend code, including:
 * **New invoice feature:** successful charges create an invoice automatically. Read them through `GET http://localhost:8080/api/payments/invoices/user/{userId}` (own account or `ADMIN`/`ROLE_SERVICE`) or `GET http://localhost:8080/api/payments/invoices/{invoiceNumber}`.
 * **Calendar export:** active subscriptions can be exported to an `.ics` file from the Subscriptions page; the button also opens a prefilled Google Calendar event for the renewal or expiry.
 * **Spending insights:** `GET http://localhost:8080/api/analytics/spending` returns totals, monthly/yearly trends, category and status breakdowns, most expensive subscription, upcoming renewals, and payment history. The frontend page is `/app/insights`.
-* **Notifications:** expiry reminders, renewals, expirations, and payment failures appear in the bell menu and `/app/notifications`; APIs are under `/api/notifications`.
+* **Notifications:** expiry reminders, renewals, expirations, payment failures, and admin messages appear in the bell menu and `/app/notifications`; APIs are under `/api/notifications`.
+* **Admin messaging:** `/app/admin/mail` sends Gmail SMTP email and pushes in-app notifications to selected users or all users through `POST /api/notifications/send`.
 * **Google OAuth:** optional Google login/linking is available when `GOOGLE_OAUTH2_ENABLED=true`; the frontend callback is `/oauth/callback`. See `docs/04_VercelRenderDeployment.md` for setup.
-* **Lifecycle check:** `POST http://localhost:8080/api/subscriptions/expire-due` creates expiry reminders, renews due auto-renew subscriptions, and expires overdue subscriptions; the alert shows all three counts. The background scheduler is opt-in with `SCHEDULER_ENABLED=true`; local startup seeds two demo subscriptions for the check with `SEED_DEMO_SUBSCRIPTIONS=true` (disabled on Render).
+* **Lifecycle check:** `POST http://localhost:8080/api/subscriptions/expire-due` creates in-app reminders, sends expiry emails three days before the end date, renews due auto-renew subscriptions, and expires overdue subscriptions. The alert shows reminder, email, renewal, and expiry counts. The background scheduler is opt-in with `SCHEDULER_ENABLED=true`; local startup seeds two demo subscriptions for the check with `SEED_DEMO_SUBSCRIPTIONS=true` (disabled on Render).
+* **Gmail SMTP:** the subscription service sends mail only when `MAIL_ENABLED=true`. Set `GMAIL_USERNAME`, `GMAIL_APP_PASSWORD`, `MAIL_FROM`, and `MAIL_FROM_NAME`; the default host is `smtp.gmail.com` on port `587` with STARTTLS. Admins can also send manual messages from `/app/admin/mail` through `POST /api/notifications/send-mail`.
+
+On local Windows, edit `backend\.env` (created from `backend\.env.example`), then restart the subscription service:
+
+```dotenv
+MAIL_ENABLED=true
+MAIL_HOST=smtp.gmail.com
+MAIL_PORT=587
+GMAIL_USERNAME=you@gmail.com
+GMAIL_APP_PASSWORD=16-character-app-password
+MAIL_FROM=you@gmail.com
+MAIL_FROM_NAME=RecurringFlex
+```
+
+`backend\.env` is gitignored and is loaded automatically when the subscription JAR is started from the `backend` folder. Do not put mail credentials in `frontend\.env.local`; that file is browser-exposed and only contains `VITE_API_URL=/api`. `GMAIL_USERNAME` is the Gmail address, `GMAIL_APP_PASSWORD` is the App Password generated after enabling 2-Step Verification in the Google Account, `MAIL_FROM` is the visible sender address, and `MAIL_FROM_NAME` is the visible sender name. The App Password is not the Google account password or the OAuth `GOOGLE_CLIENT_SECRET`. On Render, set the same values in the subscription service environment.
 * **Automated evidence:** `.\mvnw.cmd clean test` runs unit, MockMvc/H2 integration, and JSON contract tests; `npm test` runs frontend calendar tests. Deployment JARs are rebuilt with `.\mvnw.cmd package -DskipTests -q`. See `docs/02_HowToRunJUnitTests.md` for commands and test responsibilities.
 
 

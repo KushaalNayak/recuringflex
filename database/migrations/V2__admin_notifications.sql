@@ -1,0 +1,3 @@
+ALTER TABLE notifications
+  MODIFY COLUMN type VARCHAR(30) NOT NULL,
+  MODIFY COLUMN subscription_id BIGINT NULL;

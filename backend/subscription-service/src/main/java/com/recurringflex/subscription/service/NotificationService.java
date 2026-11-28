@@ -19,6 +19,7 @@ import java.util.List;
 public class NotificationService {
 
     private static final Logger log = LoggerFactory.getLogger(NotificationService.class);
+    private static final long ADMIN_NOTIFICATION_SUBSCRIPTION_ID = 0L;
 
     private final NotificationRepository notificationRepository;
     private final SubscriptionRepository subscriptionRepository;
@@ -51,6 +52,18 @@ public class NotificationService {
     public boolean createForSubscription(Subscription subscription, NotificationType type,
                                          String title, String message, LocalDateTime eventDate) {
         return createOnce(subscription, type, title, message, eventDate);
+    }
+
+    @Transactional
+    public void createForUser(Long userId, NotificationType type, String title, String message) {
+        notificationRepository.save(new Notification(
+                userId, ADMIN_NOTIFICATION_SUBSCRIPTION_ID, type, title, message, LocalDateTime.now()));
+    }
+
+    @Transactional(readOnly = true)
+    public boolean hasNotification(Subscription subscription, NotificationType type, LocalDateTime eventDate) {
+        return notificationRepository.existsByUserIdAndSubscriptionIdAndTypeAndEventDate(
+                subscription.getUserId(), subscription.getId(), type, eventDate);
     }
 
     @Transactional(readOnly = true)
@@ -94,8 +107,7 @@ public class NotificationService {
 
     private boolean createOnce(Subscription subscription, NotificationType type,
                                String title, String message, LocalDateTime eventDate) {
-        if (notificationRepository.existsByUserIdAndSubscriptionIdAndTypeAndEventDate(
-                subscription.getUserId(), subscription.getId(), type, eventDate)) {
+        if (hasNotification(subscription, type, eventDate)) {
             return false;
         }
         try {

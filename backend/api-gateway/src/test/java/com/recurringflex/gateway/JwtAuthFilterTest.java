@@ -7,6 +7,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
 import org.springframework.mock.web.server.MockServerWebExchange;
@@ -70,6 +71,17 @@ class JwtAuthFilterTest {
     }
 
     @Test
+    void preflightOptionsAreForwardedWithoutToken() {
+        AtomicBoolean forwarded = new AtomicBoolean(false);
+        MockServerWebExchange exchange = exchange(HttpMethod.OPTIONS, "/api/notifications/send", null);
+
+        filter.filter(exchange, trackingChain(forwarded)).block();
+
+        assertThat(forwarded).isTrue();
+        assertThat(exchange.getResponse().getStatusCode()).isNull();
+    }
+
+    @Test
     void protectedPathWithoutBearerTokenIsRejected() {
         AtomicBoolean forwarded = new AtomicBoolean(false);
         MockServerWebExchange exchange = exchange("/api/users", null);
@@ -107,7 +119,11 @@ class JwtAuthFilterTest {
     }
 
     private MockServerWebExchange exchange(String path, String authorization) {
-        MockServerHttpRequest.BaseBuilder<?> builder = MockServerHttpRequest.get(path);
+        return exchange(HttpMethod.GET, path, authorization);
+    }
+
+    private MockServerWebExchange exchange(HttpMethod method, String path, String authorization) {
+        MockServerHttpRequest.BaseBuilder<?> builder = MockServerHttpRequest.method(method, path);
         if (authorization != null) {
             builder.header(HttpHeaders.AUTHORIZATION, authorization);
         }

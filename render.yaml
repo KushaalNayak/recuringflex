@@ -96,6 +96,16 @@ services:
         value: "true"
       - key: SEED_DEMO_SUBSCRIPTIONS
         value: "false"
+      - key: MAIL_ENABLED
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: MAIL_FROM_NAME
+        value: "RecurringFlex"
+      - key: GMAIL_USERNAME
+        sync: false
+      - key: GMAIL_APP_PASSWORD
+        sync: false
       - fromGroup: recurringflex-shared
 
   - type: pserv

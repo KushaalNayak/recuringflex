@@ -47,6 +47,9 @@ class SubscriptionServiceTest {
     @Mock
     private NotificationService notificationService;
 
+    @Mock
+    private SubscriptionMailService subscriptionMailService;
+
     @InjectMocks
     private SubscriptionService service;
 
@@ -196,8 +199,9 @@ class SubscriptionServiceTest {
     }
 
     @Test
-    void runLifecycleCheckAggregatesRemindersRenewalsAndExpiries() {
+    void runLifecycleCheckAggregatesRemindersEmailsRenewalsAndExpiries() {
         when(notificationService.generateExpiryReminders()).thenReturn(1);
+        when(subscriptionMailService.sendExpiryEmails()).thenReturn(2);
         when(subscriptionRepository.findByStatusAndAutoRenewTrue(SubscriptionStatus.ACTIVE))
                 .thenReturn(List.of());
         when(subscriptionRepository.findByStatusAndEndDateBefore(
@@ -207,6 +211,7 @@ class SubscriptionServiceTest {
         SubscriptionService.LifecycleCheckResult result = service.runLifecycleCheck();
 
         assertThat(result.reminders()).isEqualTo(1);
+        assertThat(result.emails()).isEqualTo(2);
         assertThat(result.renewed()).isZero();
         assertThat(result.expired()).isZero();
     }

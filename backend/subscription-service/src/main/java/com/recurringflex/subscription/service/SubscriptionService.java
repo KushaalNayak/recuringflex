@@ -17,7 +17,10 @@ import java.util.Map;
 @Service
 public class SubscriptionService {
 
-    public record LifecycleCheckResult(int reminders, int renewed, int expired) {
+    public record LifecycleCheckResult(int reminders, int emails, int renewed, int expired) {
+        public LifecycleCheckResult(int reminders, int renewed, int expired) {
+            this(reminders, 0, renewed, expired);
+        }
     }
 
     private static final Logger log = LoggerFactory.getLogger(SubscriptionService.class);
@@ -27,17 +30,20 @@ public class SubscriptionService {
     private final PaymentClient paymentClient;
     private final UserClient userClient;
     private final NotificationService notificationService;
+    private final SubscriptionMailService subscriptionMailService;
 
     public SubscriptionService(SubscriptionRepository subscriptionRepository,
                                PlanRepository planRepository,
                                PaymentClient paymentClient,
                                UserClient userClient,
-                               NotificationService notificationService) {
+                               NotificationService notificationService,
+                               SubscriptionMailService subscriptionMailService) {
         this.subscriptionRepository = subscriptionRepository;
         this.planRepository = planRepository;
         this.paymentClient = paymentClient;
         this.userClient = userClient;
         this.notificationService = notificationService;
+        this.subscriptionMailService = subscriptionMailService;
     }
 
     @Transactional
@@ -150,9 +156,10 @@ public class SubscriptionService {
     @Transactional
     public LifecycleCheckResult runLifecycleCheck() {
         int reminders = notificationService.generateExpiryReminders();
+        int emails = subscriptionMailService.sendExpiryEmails();
         int renewed = renewDueSubscriptions();
         int expired = expireDueSubscriptions();
-        return new LifecycleCheckResult(reminders, renewed, expired);
+        return new LifecycleCheckResult(reminders, emails, renewed, expired);
     }
 
     @Transactional

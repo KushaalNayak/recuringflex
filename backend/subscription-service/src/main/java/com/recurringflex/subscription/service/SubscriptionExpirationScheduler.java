@@ -21,9 +21,9 @@ public class SubscriptionExpirationScheduler {
     @Scheduled(cron = "0 0 * * * *")
     public void checkExpiredSubscriptions() {
         SubscriptionService.LifecycleCheckResult result = subscriptionService.runLifecycleCheck();
-        if (result.reminders() > 0 || result.renewed() > 0 || result.expired() > 0) {
-            log.info("Lifecycle check created {} reminder(s), renewed {} subscription(s), expired {} subscription(s)",
-                    result.reminders(), result.renewed(), result.expired());
+        if (result.reminders() > 0 || result.emails() > 0 || result.renewed() > 0 || result.expired() > 0) {
+            log.info("Lifecycle check created {} reminder(s), sent {} email(s), renewed {} subscription(s), expired {} subscription(s)",
+                    result.reminders(), result.emails(), result.renewed(), result.expired());
         }
     }
 }
