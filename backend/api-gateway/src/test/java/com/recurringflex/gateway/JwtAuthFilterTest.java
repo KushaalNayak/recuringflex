@@ -43,6 +43,33 @@ class JwtAuthFilterTest {
     }
 
     @Test
+    void oauthEndpointsBypassJwt() {
+        AtomicBoolean forwarded = new AtomicBoolean(false);
+        MockServerWebExchange authorizationExchange =
+                exchange("/oauth2/authorization/google", null);
+        MockServerWebExchange callbackExchange =
+                exchange("/login/oauth2/code/google", null);
+
+        filter.filter(authorizationExchange, trackingChain(forwarded)).block();
+        filter.filter(callbackExchange, trackingChain(forwarded)).block();
+
+        assertThat(forwarded).isTrue();
+        assertThat(authorizationExchange.getResponse().getStatusCode()).isNull();
+        assertThat(callbackExchange.getResponse().getStatusCode()).isNull();
+    }
+
+    @Test
+    void errorPathBypassesJwt() {
+        AtomicBoolean forwarded = new AtomicBoolean(false);
+        MockServerWebExchange exchange = exchange("/error", null);
+
+        filter.filter(exchange, trackingChain(forwarded)).block();
+
+        assertThat(forwarded).isTrue();
+        assertThat(exchange.getResponse().getStatusCode()).isNull();
+    }
+
+    @Test
     void protectedPathWithoutBearerTokenIsRejected() {
         AtomicBoolean forwarded = new AtomicBoolean(false);
         MockServerWebExchange exchange = exchange("/api/users", null);

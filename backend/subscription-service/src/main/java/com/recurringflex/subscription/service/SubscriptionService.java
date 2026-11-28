@@ -17,21 +17,27 @@ import java.util.Map;
 @Service
 public class SubscriptionService {
 
+    public record LifecycleCheckResult(int reminders, int renewed, int expired) {
+    }
+
     private static final Logger log = LoggerFactory.getLogger(SubscriptionService.class);
 
     private final SubscriptionRepository subscriptionRepository;
     private final PlanRepository planRepository;
     private final PaymentClient paymentClient;
     private final UserClient userClient;
+    private final NotificationService notificationService;
 
     public SubscriptionService(SubscriptionRepository subscriptionRepository,
                                PlanRepository planRepository,
                                PaymentClient paymentClient,
-                               UserClient userClient) {
+                               UserClient userClient,
+                               NotificationService notificationService) {
         this.subscriptionRepository = subscriptionRepository;
         this.planRepository = planRepository;
         this.paymentClient = paymentClient;
         this.userClient = userClient;
+        this.notificationService = notificationService;
     }
 
     @Transactional
@@ -53,7 +59,12 @@ public class SubscriptionService {
         Subscription subscription = new Subscription(userId, plan, SubscriptionStatus.ACTIVE, now, endDate, autoRenew);
         subscription = subscriptionRepository.save(subscription);
 
-        chargeForSubscription(subscription, "Subscription activation");
+        boolean paid = chargeForSubscription(subscription, "Subscription activation");
+        if (!paid) {
+            notificationService.createForSubscription(subscription, NotificationType.PAYMENT_FAILED,
+                    "Payment failed", "Payment for " + plan.getName() + " activation failed or is pending.",
+                    LocalDateTime.now());
+        }
 
         return subscription;
     }
@@ -79,7 +90,17 @@ public class SubscriptionService {
         subscription.setRenewalCount(subscription.getRenewalCount() + 1);
         subscription = subscriptionRepository.save(subscription);
 
-        chargeForSubscription(subscription, "Subscription renewal");
+        boolean paid = chargeForSubscription(subscription, "Subscription renewal");
+        String planName = plan.getName();
+        if (paid) {
+            notificationService.createForSubscription(subscription, NotificationType.RENEWED,
+                    "Subscription renewed", planName + " was renewed until " + newEnd.toLocalDate() + ".",
+                    LocalDateTime.now());
+        } else {
+            notificationService.createForSubscription(subscription, NotificationType.PAYMENT_FAILED,
+                    "Payment failed", "Payment for " + planName + " renewal failed or is pending.",
+                    LocalDateTime.now());
+        }
         log.info("Subscription {} renewed until {}", subscriptionId, newEnd);
 
         return subscription;
@@ -96,7 +117,7 @@ public class SubscriptionService {
         return subscriptionRepository.save(subscription);
     }
 
-    private void chargeForSubscription(Subscription subscription, String description) {
+    private boolean chargeForSubscription(Subscription subscription, String description) {
         Map<String, Object> paymentRequest = Map.of(
                 "userId", subscription.getUserId(),
                 "amount", subscription.getPlan().getPrice().doubleValue(),
@@ -107,6 +128,7 @@ public class SubscriptionService {
         );
         Map<String, Object> paymentResult = paymentClient.chargePayment(paymentRequest);
         log.info("Payment result for subscription {}: {}", subscription.getId(), paymentResult);
+        return paymentResult != null && "SUCCESS".equalsIgnoreCase(String.valueOf(paymentResult.get("status")));
     }
 
     @Transactional
@@ -123,6 +145,14 @@ public class SubscriptionService {
     public Subscription getSubscriptionById(Long subscriptionId) {
         return subscriptionRepository.findById(subscriptionId)
                 .orElseThrow(() -> new RuntimeException("Subscription not found with id: " + subscriptionId));
+    }
+
+    @Transactional
+    public LifecycleCheckResult runLifecycleCheck() {
+        int reminders = notificationService.generateExpiryReminders();
+        int renewed = renewDueSubscriptions();
+        int expired = expireDueSubscriptions();
+        return new LifecycleCheckResult(reminders, renewed, expired);
     }
 
     @Transactional
@@ -150,6 +180,10 @@ public class SubscriptionService {
         List<Subscription> due = subscriptionRepository.findByStatusAndEndDateBefore(
                 SubscriptionStatus.ACTIVE, LocalDateTime.now());
         for (Subscription s : due) {
+            String planName = s.getPlan() != null ? s.getPlan().getName() : "Subscription";
+            notificationService.createForSubscription(s, NotificationType.EXPIRED,
+                    "Subscription expired", planName + " expired on " + s.getEndDate().toLocalDate() + ".",
+                    s.getEndDate());
             s.setStatus(SubscriptionStatus.EXPIRED);
             log.info("Subscription {} expired (end date {} passed)", s.getId(), s.getEndDate());
         }

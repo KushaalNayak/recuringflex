@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext.jsx'
 
 export default function Dashboard() {
   const { user } = useAuth()
-  const canManage = true
+  const canManage = user?.role === 'ADMIN'
   const [stats, setStats] = useState({ active: 0, expired: 0, cancelled: 0, total: 0 })
   const [revenue, setRevenue] = useState(0)
   const [recentSubs, setRecentSubs] = useState([])
@@ -71,9 +71,10 @@ export default function Dashboard() {
   const handleExpireDue = async () => {
     try {
       const res = await subscriptionApi.expireDue()
+      const reminders = res.data.reminders || 0
       const renewed = res.data.renewed || 0
       const expired = res.data.expired || 0
-      alert(`${renewed} subscription(s) renewed automatically. ${expired} subscription(s) expired.`)
+      alert(`${renewed} subscription(s) renewed automatically. ${expired} subscription(s) expired. ${reminders} reminder(s) created.`)
       load()
     } catch {
       alert('Failed to run the lifecycle check.')

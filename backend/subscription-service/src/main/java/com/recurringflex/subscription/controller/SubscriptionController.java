@@ -91,11 +91,13 @@ public class SubscriptionController {
     }
 
     @PreAuthorize("hasRole('ADMIN')")
-    @GetMapping("/expire-due")
+    @PostMapping("/expire-due")
     public ResponseEntity<?> expireDue() {
-        int renewed = subscriptionService.renewDueSubscriptions();
-        int expired = subscriptionService.expireDueSubscriptions();
-        return ResponseEntity.ok(Map.of("renewed", renewed, "expired", expired));
+        SubscriptionService.LifecycleCheckResult result = subscriptionService.runLifecycleCheck();
+        return ResponseEntity.ok(Map.of(
+                "reminders", result.reminders(),
+                "renewed", result.renewed(),
+                "expired", result.expired()));
     }
 
     private boolean canAccessUser(Authentication authentication, Long userId) {

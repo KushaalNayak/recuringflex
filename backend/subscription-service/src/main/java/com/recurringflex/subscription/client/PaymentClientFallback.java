@@ -27,6 +27,11 @@ public class PaymentClientFallback implements FallbackFactory<PaymentClient> {
             public List<Map<String, Object>> getPaymentsByUser(Long userId) {
                 return List.of();
             }
+
+            @Override
+            public List<Map<String, Object>> getAllPayments() {
+                return List.of();
+            }
         };
     }
 }

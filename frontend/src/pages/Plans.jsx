@@ -16,7 +16,7 @@ const emptyForm = {
 
 export default function Plans() {
   const { user } = useAuth()
-  const canManage = true
+  const canManage = user?.role === 'ADMIN'
   const [plans, setPlans] = useState([])
   const [showForm, setShowForm] = useState(false)
   const [error, setError] = useState('')
@@ -78,6 +78,16 @@ export default function Plans() {
       load()
     } catch {
       setError('Failed to deactivate plan.')
+    }
+  }
+
+  const handleDelete = async (plan) => {
+    if (!confirm(`Permanently delete ${plan.name}? This cannot be undone.`)) return
+    try {
+      await planApi.remove(plan.id)
+      load()
+    } catch (err) {
+      setError(err.response?.data?.message || err.response?.data?.error || 'Failed to delete plan.')
     }
   }
 
@@ -173,6 +183,7 @@ export default function Plans() {
               {p.active && <button className="btn btn-success btn-sm" onClick={() => openSubscribe(p)}>Subscribe</button>}
               {canManage && <button className="btn btn-outline btn-sm" onClick={() => startEdit(p)}>Edit</button>}
               {canManage && p.active && <button className="btn btn-danger btn-sm" onClick={() => handleDeactivate(p.id)}>Deactivate</button>}
+              {canManage && <button className="btn btn-danger btn-sm" onClick={() => handleDelete(p)}>Delete</button>}
             </div>
           </div>
         ))}

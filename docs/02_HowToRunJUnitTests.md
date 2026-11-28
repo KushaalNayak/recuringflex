@@ -32,9 +32,9 @@ No MySQL, Eureka, API gateway, or running service is required. The Maven wrapper
 | Module | Test classes | What is covered |
 |---|---|---|
 | `eureka-server` | — | Configuration only; no business logic to unit test |
-| `api-gateway` | `JwtAuthFilterTest` | Public path bypass, missing/invalid token → 401, valid token forwarding, filter order |
-| `user-service` | `UserServiceTest`, `UserControllerTest`, `JwtUtilTest`, `JwtAuthFilterTest`, `UserApiIntegrationTest`, `ApiContractTest` | Registration validation, password hashing, duplicate checks, login, JWT issue/validation, HTTP status mapping, security context population, real MockMvc requests against H2, admin role enforcement, response JSON contract |
-| `subscription-service` | `SubscriptionServiceTest`, `PlanServiceTest`, `SubscriptionExpirationSchedulerTest`, `JwtUtilTest`, `JwtAuthFilterTest`, `FallbackClientTest`, `SubscriptionApiIntegrationTest`, `ApiContractTest` | Plan duration rules, activation/charge, renewal windows, cancellation, expiry, Feign fallbacks, JWT validation, MockMvc/H2 activation and validation errors, admin-only plan mutations, response JSON contract |
+| `api-gateway` | `JwtAuthFilterTest` | Public path and OAuth endpoint bypass, missing/invalid token → 401, valid token forwarding, filter order |
+| `user-service` | `UserServiceTest`, `GoogleOAuth2ServiceTest`, `UserControllerTest`, `JwtUtilTest`, `JwtAuthFilterTest`, `UserApiIntegrationTest`, `ApiContractTest` | Registration validation, password hashing, duplicate checks, login, Google account creation/linking, JWT issue/validation, HTTP status mapping, security context population, real MockMvc requests against H2, admin role enforcement, response JSON contract |
+| `subscription-service` | `SubscriptionServiceTest`, `SpendingInsightsServiceTest`, `NotificationServiceTest`, `PlanServiceTest`, `SubscriptionExpirationSchedulerTest`, `JwtUtilTest`, `JwtAuthFilterTest`, `FallbackClientTest`, `SubscriptionApiIntegrationTest`, `ApiContractTest` | Plan duration rules, activation/charge, renewal windows, cancellation, expiry, spending aggregation, expiry reminders, notification ownership, Feign fallbacks, JWT validation, MockMvc/H2 activation and validation errors, admin-only plan mutations, response JSON contract |
 | `payment-service` | `PaymentServiceTest`, `PaymentControllerTest`, `InvoiceServiceTest`, `JwtUtilTest`, `PaymentApiIntegrationTest`, `ApiContractTest` | SUCCESS/FAILED authorisation rules, defaults, ownership/admin checks, 400/401/403 responses, invoice generation and lookup, MockMvc/H2 end-to-end payment + invoice flow, response JSON contract |
 
 Integration test profiles live in:
@@ -185,4 +185,11 @@ cd "D:\ABC SOA PROJECT\backend"
 .\mvnw.cmd test -pl user-service -Dtest=UserApiIntegrationTest
 .\mvnw.cmd test -rf :payment-service           # resume after a failure
 .\mvnw.cmd package -DskipTests -q              # rebuild deployable JARs
+```
+
+Frontend utility tests use Node's built-in test runner:
+
+```powershell
+cd "D:\ABC SOA PROJECT\frontend"
+npm test
 ```

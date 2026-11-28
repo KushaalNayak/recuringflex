@@ -59,7 +59,7 @@ public class PaymentController {
         }
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('ADMIN') or hasRole('SERVICE')")
     @GetMapping
     public ResponseEntity<?> getAll() {
         return ResponseEntity.ok(paymentService.getAllPayments());

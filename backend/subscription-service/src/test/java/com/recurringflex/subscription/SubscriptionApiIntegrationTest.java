@@ -7,7 +7,10 @@ import io.jsonwebtoken.security.Keys;
 import com.recurringflex.subscription.client.PaymentClient;
 import com.recurringflex.subscription.client.UserClient;
 import com.recurringflex.subscription.model.Plan;
+import com.recurringflex.subscription.model.Subscription;
+import com.recurringflex.subscription.model.SubscriptionStatus;
 import com.recurringflex.subscription.repository.PlanRepository;
+import com.recurringflex.subscription.repository.SubscriptionRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,11 +22,13 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
 import java.util.Date;
 import java.util.Map;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -42,6 +47,9 @@ class SubscriptionApiIntegrationTest {
 
     @Autowired
     private PlanRepository planRepository;
+
+    @Autowired
+    private SubscriptionRepository subscriptionRepository;
 
     @MockBean
     private UserClient userClient;
@@ -90,6 +98,52 @@ class SubscriptionApiIntegrationTest {
                 .andExpect(jsonPath("$.error").value("VALIDATION_FAILED"))
                 .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("planId")))
                 .andExpect(jsonPath("$.path").value("/api/subscriptions/activate"));
+    }
+
+    @Test
+    void adminCanPermanentlyDeleteUnusedPlan() throws Exception {
+        String planJson = json(Map.of("name", "Temporary Plan", "description", "test", "features", "test",
+                "price", 1.99, "billingCycle", "MONTHLY", "durationDays", 30));
+        String body = mockMvc.perform(post("/api/plans")
+                        .header("Authorization", "Bearer " + token(1L, "ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(planJson))
+                .andReturn().getResponse().getContentAsString();
+        long planId = objectMapper.readTree(body).get("id").asLong();
+
+        mockMvc.perform(delete("/api/plans/" + planId + "/delete")
+                        .header("Authorization", "Bearer " + token(1L, "ADMIN")))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void lifecycleCheckReportsRenewalsAndExpiries() throws Exception {
+        Plan plan = planRepository.findByIsActiveTrue().get(0);
+        LocalDateTime now = LocalDateTime.now();
+        subscriptionRepository.save(new Subscription(42L, plan, SubscriptionStatus.ACTIVE,
+                now.minusDays(31), now.minusHours(1), false));
+        subscriptionRepository.save(new Subscription(43L, plan, SubscriptionStatus.ACTIVE,
+                now.minusDays(29), now.plusHours(2), true));
+
+        mockMvc.perform(post("/api/subscriptions/expire-due")
+                        .header("Authorization", "Bearer " + token(1L, "ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.reminders").exists())
+                .andExpect(jsonPath("$.renewed").value(1))
+                .andExpect(jsonPath("$.expired").value(1));
+    }
+
+    @Test
+    void deletingPlanWithSubscriptionsIsRejected() throws Exception {
+        Plan plan = planRepository.findByIsActiveTrue().get(0);
+        subscriptionRepository.save(new Subscription(42L, plan, SubscriptionStatus.ACTIVE,
+                LocalDateTime.now().minusDays(1), LocalDateTime.now().plusDays(1), false));
+
+        mockMvc.perform(delete("/api/plans/" + plan.getId() + "/delete")
+                        .header("Authorization", "Bearer " + token(1L, "ADMIN")))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.message")
+                        .value(org.hamcrest.Matchers.containsString("existing subscriptions")));
     }
 
     @Test

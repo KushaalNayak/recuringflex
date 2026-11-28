@@ -2,10 +2,12 @@ package com.recurringflex.subscription.service;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 @Component
+@ConditionalOnProperty(name = "app.scheduler.enabled", havingValue = "true")
 public class SubscriptionExpirationScheduler {
 
     private static final Logger log = LoggerFactory.getLogger(SubscriptionExpirationScheduler.class);
@@ -16,15 +18,12 @@ public class SubscriptionExpirationScheduler {
         this.subscriptionService = subscriptionService;
     }
 
-    @Scheduled(cron = "0 */1 * * * *")
+    @Scheduled(cron = "0 0 * * * *")
     public void checkExpiredSubscriptions() {
-        int renewed = subscriptionService.renewDueSubscriptions();
-        int expired = subscriptionService.expireDueSubscriptions();
-        if (renewed > 0) {
-            log.info("Scheduler renewed {} subscription(s) before expiry", renewed);
-        }
-        if (expired > 0) {
-            log.info("Scheduler marked {} subscription(s) as EXPIRED", expired);
+        SubscriptionService.LifecycleCheckResult result = subscriptionService.runLifecycleCheck();
+        if (result.reminders() > 0 || result.renewed() > 0 || result.expired() > 0) {
+            log.info("Lifecycle check created {} reminder(s), renewed {} subscription(s), expired {} subscription(s)",
+                    result.reminders(), result.renewed(), result.expired());
         }
     }
 }

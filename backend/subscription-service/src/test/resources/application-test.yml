@@ -27,3 +27,6 @@ eureka:
 app:
   jwt:
     secret: RecurringFlexSuperSecretKeyForJWT2024JwtHmacSha256
+  scheduler:
+    enabled: false
+  seed-demo-subscriptions: false

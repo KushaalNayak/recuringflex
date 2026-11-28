@@ -8,6 +8,9 @@ import Dashboard from './pages/Dashboard.jsx'
 import Plans from './pages/Plans.jsx'
 import Subscriptions from './pages/Subscriptions.jsx'
 import Payments from './pages/Payments.jsx'
+import Insights from './pages/Insights.jsx'
+import Notifications from './pages/Notifications.jsx'
+import OAuthCallback from './pages/OAuthCallback.jsx'
 import Layout from './components/Layout.jsx'
 
 function ProtectedRoute({ children }) {
@@ -21,11 +24,14 @@ export default function App() {
       <Route path="/" element={<Home />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
+      <Route path="/oauth/callback" element={<OAuthCallback />} />
       <Route path="/app" element={<ProtectedRoute><Layout /></ProtectedRoute>}>
         <Route index element={<Dashboard />} />
         <Route path="plans" element={<Plans />} />
         <Route path="subscriptions" element={<Subscriptions />} />
         <Route path="payments" element={<Payments />} />
+        <Route path="insights" element={<Insights />} />
+        <Route path="notifications" element={<Notifications />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

@@ -2,10 +2,16 @@ import React, { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { authApi } from '../services/apiClient.js'
 import { useAuth } from '../context/AuthContext.jsx'
+import GoogleSignInButton from '../components/GoogleSignInButton.jsx'
 
 export default function Login() {
   const [form, setForm] = useState({ username: '', password: '' })
-  const [error, setError] = useState('')
+  const [error, setError] = useState(() => {
+    const oauthError = new URLSearchParams(window.location.search).get('error')
+    if (oauthError === 'google_auth_failed') return 'Google sign-in failed. Please try again.'
+    if (oauthError === 'google_auth_not_configured') return 'Google sign-in is not configured yet. Please use username and password.'
+    return ''
+  })
   const [loading, setLoading] = useState(false)
   const { login } = useAuth()
   const navigate = useNavigate()
@@ -46,6 +52,8 @@ export default function Login() {
             {loading ? 'Signing in...' : 'Sign In'}
           </button>
         </form>
+        <div className="oauth-divider">or</div>
+        <GoogleSignInButton />
         <div className="auth-switch">
           Don&apos;t have an account? <Link to="/register">Register</Link>
         </div>

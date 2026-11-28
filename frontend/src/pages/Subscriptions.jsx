@@ -2,10 +2,11 @@ import React, { useEffect, useState, useCallback } from 'react'
 import { subscriptionApi, planApi, userApi } from '../services/apiClient.js'
 import { useAuth } from '../context/AuthContext.jsx'
 import PaymentModal from '../components/PaymentModal.jsx'
+import { buildCalendarEvents, downloadIcs, openGoogleCalendar } from '../utils/calendar.js'
 
 export default function Subscriptions() {
   const { user } = useAuth()
-  const canManage = true
+  const canManage = user?.role === 'ADMIN'
   const [subscriptions, setSubscriptions] = useState([])
   const [users, setUsers] = useState([])
   const [plans, setPlans] = useState([])
@@ -70,6 +71,17 @@ export default function Subscriptions() {
     if (!plan) return
     setPayInfo({ plan, userId: activation.userId })
     setError('')
+  }
+
+  const handleDownloadCalendar = (subscription) => {
+    const events = buildCalendarEvents([subscription])
+    const downloaded = downloadIcs([subscription], `subscription-${subscription.id}.ics`)
+    const opened = openGoogleCalendar(events)
+    if (!downloaded || !opened) {
+      setError('This subscription has invalid dates and cannot be added to the calendar.')
+    } else {
+      setError('')
+    }
   }
 
   const filtered = filter === 'ALL' ? subscriptions : subscriptions.filter(s => s.status === filter)
@@ -144,6 +156,7 @@ export default function Subscriptions() {
                       {s.status === 'ACTIVE' && (
                         <>
                           <button className="btn btn-success btn-sm" onClick={() => handleRenew(s.id)}>Renew</button>
+                          <button className="btn btn-outline btn-sm" onClick={() => handleDownloadCalendar(s)}>Add to calendar</button>
                           <button className="btn btn-danger btn-sm" onClick={() => handleCancel(s.id)}>Cancel</button>
                         </>
                       )}

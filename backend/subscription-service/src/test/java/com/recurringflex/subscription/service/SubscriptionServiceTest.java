@@ -44,6 +44,9 @@ class SubscriptionServiceTest {
     @Mock
     private UserClient userClient;
 
+    @Mock
+    private NotificationService notificationService;
+
     @InjectMocks
     private SubscriptionService service;
 
@@ -190,6 +193,22 @@ class SubscriptionServiceTest {
         assertThat(due.getRenewalCount()).isEqualTo(1);
         assertThat(later.getRenewalCount()).isZero();
         verify(paymentClient).chargePayment(any());
+    }
+
+    @Test
+    void runLifecycleCheckAggregatesRemindersRenewalsAndExpiries() {
+        when(notificationService.generateExpiryReminders()).thenReturn(1);
+        when(subscriptionRepository.findByStatusAndAutoRenewTrue(SubscriptionStatus.ACTIVE))
+                .thenReturn(List.of());
+        when(subscriptionRepository.findByStatusAndEndDateBefore(
+                org.mockito.ArgumentMatchers.eq(SubscriptionStatus.ACTIVE), any(LocalDateTime.class)))
+                .thenReturn(List.of());
+
+        SubscriptionService.LifecycleCheckResult result = service.runLifecycleCheck();
+
+        assertThat(result.reminders()).isEqualTo(1);
+        assertThat(result.renewed()).isZero();
+        assertThat(result.expired()).isZero();
     }
 
     @Test

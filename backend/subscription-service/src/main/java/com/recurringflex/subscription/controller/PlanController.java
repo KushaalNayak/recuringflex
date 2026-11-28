@@ -45,4 +45,11 @@ public class PlanController {
         planService.deactivatePlan(id);
         return ResponseEntity.noContent().build();
     }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @DeleteMapping("/{id}/delete")
+    public ResponseEntity<Void> deletePlan(@PathVariable Long id) {
+        planService.deletePlan(id);
+        return ResponseEntity.noContent().build();
+    }
 }

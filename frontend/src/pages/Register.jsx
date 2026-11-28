@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { authApi } from '../services/apiClient.js'
 import { useAuth } from '../context/AuthContext.jsx'
+import GoogleSignInButton from '../components/GoogleSignInButton.jsx'
 
 export default function Register() {
   const [form, setForm] = useState({ username: '', email: '', password: '', confirm: '' })
@@ -58,6 +59,8 @@ export default function Register() {
             {loading ? 'Creating...' : 'Register'}
           </button>
         </form>
+        <div className="oauth-divider">or</div>
+        <GoogleSignInButton />
         <div className="auth-switch">
           Already have an account? <Link to="/login">Sign in</Link>
         </div>

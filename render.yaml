@@ -60,6 +60,16 @@ services:
         sync: false
       - key: SPRING_DATASOURCE_PASSWORD
         sync: false
+      - key: GOOGLE_OAUTH2_ENABLED
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_REDIRECT_URI
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
       - fromGroup: recurringflex-shared
 
   - type: pserv
@@ -82,6 +92,10 @@ services:
         sync: false
       - key: SPRING_DATASOURCE_PASSWORD
         sync: false
+      - key: SCHEDULER_ENABLED
+        value: "true"
+      - key: SEED_DEMO_SUBSCRIPTIONS
+        value: "false"
       - fromGroup: recurringflex-shared
 
   - type: pserv

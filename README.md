@@ -172,7 +172,7 @@ curl http://localhost:8080/api/payments -H "Authorization: Bearer <TOKEN>"
 | POST | `/api/subscriptions/{id}/cancel` | owner/manager JWT | cancel |
 | GET | `/api/subscriptions` | manager JWT | all subscriptions |
 | GET | `/api/subscriptions/user/{userId}` | owner/manager JWT | user's subscriptions |
-| GET | `/api/subscriptions/expire-due` | manager JWT | renew due auto-renew subscriptions and expire the rest |
+| POST | `/api/subscriptions/expire-due` | manager JWT | create reminders, renew due auto-renew subscriptions, and expire the rest |
 
 ### Payment Service (mock)
 | Method | Path | Auth | Description |

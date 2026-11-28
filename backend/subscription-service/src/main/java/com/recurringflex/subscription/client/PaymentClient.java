@@ -13,4 +13,7 @@ public interface PaymentClient {
 
     @GetMapping("/api/payments/user/{userId}")
     java.util.List<Map<String, Object>> getPaymentsByUser(@PathVariable("userId") Long userId);
+
+    @GetMapping("/api/payments")
+    java.util.List<Map<String, Object>> getAllPayments();
 }

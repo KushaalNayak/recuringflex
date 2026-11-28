@@ -53,7 +53,7 @@ docker compose ps
 
 Only the API Gateway module includes Spring Boot Actuator; the other backend modules do not, so their Compose health checks verify the listening TCP port while the gateway exposes a real HTTP health endpoint. `mysqladmin ping` gates startup of every database-backed service.
 
-The frontend container serves port `80` internally, mapped to host port `3000`, and its Nginx config provides SPA fallback plus a reverse proxy for `/api/` to `http://api-gateway:8080`. Host port `5173` is only used by the local Vite dev server (`npm install && npm run dev`); it is not used by the Docker deployment.
+The frontend container serves port `80` internally, mapped to host port `3000`, and its Nginx config provides SPA fallback plus reverse proxies for `/api/`, `/oauth2/`, and `/login/oauth2/` to `http://api-gateway:8080`. Host port `5173` is only used by the local Vite dev server (`npm install && npm run dev`); it is not used by the Docker deployment.
 
 ## 4. Logs and operations
 
@@ -145,6 +145,11 @@ The deployment images contain the latest validated backend code, including:
 * **Role-based security:** method-level `@PreAuthorize("hasRole('ADMIN')")` for admin-only plan, subscription, payment, and user administration endpoints; user-level ownership checks on `/api/payments/user/{userId}`, `/api/payments/invoices/user/{userId}`, and `/api/subscriptions/user/{userId}`; `401` for missing/invalid tokens and `403` for unauthorized roles.
 * **Validation:** `@Valid` request bodies plus `@NotNull`, `@Positive`, `@NotBlank`, `@DecimalMin`, and `@Min` constraints; violations return structured `ApiError` responses.
 * **New invoice feature:** successful charges create an invoice automatically. Read them through `GET http://localhost:8080/api/payments/invoices/user/{userId}` (own account or `ADMIN`/`ROLE_SERVICE`) or `GET http://localhost:8080/api/payments/invoices/{invoiceNumber}`.
-* **Automated evidence:** `.\mvnw.cmd clean test` runs unit, MockMvc/H2 integration, and JSON contract tests. Deployment JARs are rebuilt with `.\mvnw.cmd package -DskipTests -q`. See `docs/02_HowToRunJUnitTests.md` for commands and test responsibilities.
+* **Calendar export:** active subscriptions can be exported to an `.ics` file from the Subscriptions page; the button also opens a prefilled Google Calendar event for the renewal or expiry.
+* **Spending insights:** `GET http://localhost:8080/api/analytics/spending` returns totals, monthly/yearly trends, category and status breakdowns, most expensive subscription, upcoming renewals, and payment history. The frontend page is `/app/insights`.
+* **Notifications:** expiry reminders, renewals, expirations, and payment failures appear in the bell menu and `/app/notifications`; APIs are under `/api/notifications`.
+* **Google OAuth:** optional Google login/linking is available when `GOOGLE_OAUTH2_ENABLED=true`; the frontend callback is `/oauth/callback`. See `docs/04_VercelRenderDeployment.md` for setup.
+* **Lifecycle check:** `POST http://localhost:8080/api/subscriptions/expire-due` creates expiry reminders, renews due auto-renew subscriptions, and expires overdue subscriptions; the alert shows all three counts. The background scheduler is opt-in with `SCHEDULER_ENABLED=true`; local startup seeds two demo subscriptions for the check with `SEED_DEMO_SUBSCRIPTIONS=true` (disabled on Render).
+* **Automated evidence:** `.\mvnw.cmd clean test` runs unit, MockMvc/H2 integration, and JSON contract tests; `npm test` runs frontend calendar tests. Deployment JARs are rebuilt with `.\mvnw.cmd package -DskipTests -q`. See `docs/02_HowToRunJUnitTests.md` for commands and test responsibilities.
 
 Seeded demo credentials for local verification are `admin` / `admin123` for the admin role; create a regular user through `POST http://localhost:8080/api/auth/register`. Change the seeded password before any public deployment.

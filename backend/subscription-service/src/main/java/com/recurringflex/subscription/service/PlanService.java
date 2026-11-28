@@ -2,6 +2,7 @@ package com.recurringflex.subscription.service;
 
 import com.recurringflex.subscription.model.Plan;
 import com.recurringflex.subscription.repository.PlanRepository;
+import com.recurringflex.subscription.repository.SubscriptionRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -10,9 +11,11 @@ import java.util.List;
 public class PlanService {
 
     private final PlanRepository planRepository;
+    private final SubscriptionRepository subscriptionRepository;
 
-    public PlanService(PlanRepository planRepository) {
+    public PlanService(PlanRepository planRepository, SubscriptionRepository subscriptionRepository) {
         this.planRepository = planRepository;
+        this.subscriptionRepository = subscriptionRepository;
     }
 
     public List<Plan> getAllPlans(boolean all) {
@@ -47,5 +50,13 @@ public class PlanService {
         Plan existing = getPlanById(id);
         existing.setActive(false);
         planRepository.save(existing);
+    }
+
+    public void deletePlan(Long id) {
+        getPlanById(id);
+        if (subscriptionRepository.existsByPlanId(id)) {
+            throw new RuntimeException("Cannot delete a plan with existing subscriptions. Deactivate it instead.");
+        }
+        planRepository.deleteById(id);
     }
 }

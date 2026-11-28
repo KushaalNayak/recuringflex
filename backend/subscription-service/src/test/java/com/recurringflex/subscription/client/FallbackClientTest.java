@@ -26,6 +26,7 @@ class FallbackClientTest {
         assertThat(client.chargePayment(Map.of("userId", 42L)))
                 .containsEntry("status", "PENDING");
         assertThat(client.getPaymentsByUser(42L)).isEmpty();
+        assertThat(client.getAllPayments()).isEmpty();
     }
 
     private RuntimeException cause(String message) {

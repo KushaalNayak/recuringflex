@@ -11,6 +11,10 @@ spring:
           enabled: true
           lower-case-service-id: true
       routes:
+        - id: user-service-oauth
+          uri: lb://USER-SERVICE
+          predicates:
+            - Path=/oauth2/**,/login/oauth2/**
         - id: user-service-auth
           uri: lb://USER-SERVICE
           predicates:
@@ -27,6 +31,14 @@ spring:
           uri: lb://SUBSCRIPTION-SERVICE
           predicates:
             - Path=/api/subscriptions/**
+        - id: subscription-service-analytics
+          uri: lb://SUBSCRIPTION-SERVICE
+          predicates:
+            - Path=/api/analytics/**
+        - id: subscription-service-notifications
+          uri: lb://SUBSCRIPTION-SERVICE
+          predicates:
+            - Path=/api/notifications/**
         - id: payment-service-payments
           uri: lb://PAYMENT-SERVICE
           predicates:

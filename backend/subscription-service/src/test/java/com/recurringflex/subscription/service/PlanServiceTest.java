@@ -3,6 +3,7 @@ package com.recurringflex.subscription.service;
 import com.recurringflex.subscription.model.BillingCycle;
 import com.recurringflex.subscription.model.Plan;
 import com.recurringflex.subscription.repository.PlanRepository;
+import com.recurringflex.subscription.repository.SubscriptionRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -16,6 +17,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -24,6 +26,9 @@ class PlanServiceTest {
 
     @Mock
     private PlanRepository planRepository;
+
+    @Mock
+    private SubscriptionRepository subscriptionRepository;
 
     @InjectMocks
     private PlanService service;
@@ -99,6 +104,29 @@ class PlanServiceTest {
 
         assertThat(existing.isActive()).isFalse();
         verify(planRepository).save(existing);
+    }
+
+    @Test
+    void deletePlanRemovesPlanWithoutSubscriptions() {
+        Plan existing = plan("Basic", BigDecimal.TEN, BillingCycle.MONTHLY, 30);
+        when(planRepository.findById(1L)).thenReturn(Optional.of(existing));
+        when(subscriptionRepository.existsByPlanId(1L)).thenReturn(false);
+
+        service.deletePlan(1L);
+
+        verify(planRepository).deleteById(1L);
+    }
+
+    @Test
+    void deletePlanRejectsPlanWithSubscriptions() {
+        Plan existing = plan("Basic", BigDecimal.TEN, BillingCycle.MONTHLY, 30);
+        when(planRepository.findById(1L)).thenReturn(Optional.of(existing));
+        when(subscriptionRepository.existsByPlanId(1L)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.deletePlan(1L))
+                .hasMessageContaining("existing subscriptions");
+
+        verify(planRepository, never()).deleteById(1L);
     }
 
     private Plan plan(String name, BigDecimal price, BillingCycle cycle, int durationDays) {

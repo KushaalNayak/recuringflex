@@ -13,5 +13,7 @@ public interface SubscriptionRepository extends JpaRepository<Subscription, Long
     List<Subscription> findByUserId(Long userId);
     List<Subscription> findByUserIdAndStatus(Long userId, SubscriptionStatus status);
     List<Subscription> findByStatusAndEndDateBefore(SubscriptionStatus status, LocalDateTime date);
+    List<Subscription> findByStatusAndEndDateBetween(SubscriptionStatus status, LocalDateTime start, LocalDateTime end);
     List<Subscription> findByStatusAndAutoRenewTrue(SubscriptionStatus status);
+    boolean existsByPlanId(Long planId);
 }

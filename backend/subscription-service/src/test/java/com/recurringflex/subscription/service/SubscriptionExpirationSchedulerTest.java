@@ -19,13 +19,12 @@ class SubscriptionExpirationSchedulerTest {
     private SubscriptionExpirationScheduler scheduler;
 
     @Test
-    void scheduledCheckRenewsDueSubscriptionsBeforeExpiringOthers() {
-        when(subscriptionService.renewDueSubscriptions()).thenReturn(2);
-        when(subscriptionService.expireDueSubscriptions()).thenReturn(1);
+    void scheduledCheckRunsTheFullLifecycleCheck() {
+        when(subscriptionService.runLifecycleCheck())
+                .thenReturn(new SubscriptionService.LifecycleCheckResult(1, 2, 1));
 
         scheduler.checkExpiredSubscriptions();
 
-        verify(subscriptionService).renewDueSubscriptions();
-        verify(subscriptionService).expireDueSubscriptions();
+        verify(subscriptionService).runLifecycleCheck();
     }
 }

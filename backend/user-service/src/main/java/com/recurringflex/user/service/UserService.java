@@ -9,6 +9,9 @@ import com.recurringflex.user.security.JwtUtil;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.util.Optional;
+import java.util.UUID;
+
 @Service
 public class UserService {
 
@@ -43,6 +46,41 @@ public class UserService {
         }
 
         return issueResponse(user, "Login successful");
+    }
+
+    public AuthResponse loginWithGoogle(String googleId, String email, String name, String pictureUrl) {
+        if (googleId == null || googleId.isBlank()) {
+            throw new RuntimeException("Google account id is required");
+        }
+        if (email == null || email.isBlank()) {
+            throw new RuntimeException("Google account email is required");
+        }
+
+        String normalizedEmail = email.trim().toLowerCase();
+        Optional<User> existing = userRepository.findByGoogleId(googleId);
+        if (existing.isEmpty()) {
+            existing = userRepository.findByEmail(normalizedEmail);
+        }
+
+        User user;
+        if (existing.isPresent()) {
+            user = existing.get();
+            user.setGoogleId(googleId);
+            user.setProvider("GOOGLE");
+            if (pictureUrl != null && !pictureUrl.isBlank()) {
+                user.setPictureUrl(pictureUrl);
+            }
+        } else {
+            String username = uniqueUsername(name, normalizedEmail);
+            String randomPassword = passwordEncoder.encode(UUID.randomUUID().toString());
+            user = new User(username, normalizedEmail, randomPassword, "USER");
+            user.setGoogleId(googleId);
+            user.setProvider("GOOGLE");
+            user.setPictureUrl(pictureUrl);
+        }
+
+        user = userRepository.save(user);
+        return issueResponse(user, "Google login successful");
     }
 
     public UserResponse getUserById(Long id) {
@@ -82,6 +120,24 @@ public class UserService {
                 role
         );
         return userRepository.save(user);
+    }
+
+    private String uniqueUsername(String name, String email) {
+        String base = name == null || name.isBlank() ? email : name.trim();
+        if (name == null || name.isBlank()) {
+            int separator = email.indexOf('@');
+            base = separator > 0 ? email.substring(0, separator) : "user";
+        }
+        base = base.toLowerCase().replaceAll("[^a-z0-9._-]", "_");
+        if (base.length() < 3) base = "user" + base;
+        if (base.length() > 40) base = base.substring(0, 40);
+
+        String candidate = base;
+        int suffix = 1;
+        while (userRepository.existsByUsername(candidate)) {
+            candidate = base + suffix++;
+        }
+        return candidate;
     }
 
     private AuthResponse issueResponse(User user, String message) {

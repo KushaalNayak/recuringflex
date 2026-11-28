@@ -16,7 +16,8 @@ export const planApi = {
   getById: (id) => api.get(`/plans/${id}`),
   create: (data) => api.post('/plans', data),
   update: (id, data) => api.put(`/plans/${id}`, data),
-  deactivate: (id) => api.delete(`/plans/${id}`)
+  deactivate: (id) => api.delete(`/plans/${id}`),
+  remove: (id) => api.delete(`/plans/${id}/delete`)
 }
 
 export const subscriptionApi = {
@@ -26,11 +27,22 @@ export const subscriptionApi = {
   getAll: () => api.get('/subscriptions'),
   getByUser: (userId) => api.get(`/subscriptions/user/${userId}`),
   getById: (id) => api.get(`/subscriptions/${id}`),
-  expireDue: () => api.get('/subscriptions/expire-due')
+  expireDue: () => api.post('/subscriptions/expire-due')
 }
 
 export const paymentApi = {
   getAll: () => api.get('/payments'),
   getByUser: (userId) => api.get(`/payments/user/${userId}`),
   charge: (data) => api.post('/payments/charge', data)
+}
+
+export const analyticsApi = {
+  getSpending: (params) => api.get('/analytics/spending', { params })
+}
+
+export const notificationApi = {
+  getByUser: (userId) => api.get(`/notifications/user/${userId}`),
+  getUnreadCount: (userId) => api.get(`/notifications/user/${userId}/unread-count`),
+  markRead: (id, userId) => api.post(`/notifications/${id}/read`, null, { params: { userId } }),
+  markAllRead: (userId) => api.post(`/notifications/user/${userId}/read-all`)
 }

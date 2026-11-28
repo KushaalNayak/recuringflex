@@ -13,6 +13,7 @@ import org.springframework.test.web.servlet.MvcResult;
 
 import java.util.Map;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -70,6 +71,23 @@ class UserApiIntegrationTest {
 
         mockMvc.perform(get("/api/users").header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void oauthPathRedirectsToGoogleOrLoginWithConfigError() throws Exception {
+        mockMvc.perform(get("/oauth2/authorization/google"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(result -> {
+                    String location = result.getResponse().getRedirectedUrl();
+                    assertThat(location).isNotNull();
+                    assertThat(location.contains("accounts.google.com")
+                            || location.contains("google_auth_not_configured")).isTrue();
+                });
+    }
+
+    @Test
+    void errorDispatchPathIsPublic() throws Exception {
+        mockMvc.perform(get("/error")).andExpect(status().is5xxServerError());
     }
 
     @Test

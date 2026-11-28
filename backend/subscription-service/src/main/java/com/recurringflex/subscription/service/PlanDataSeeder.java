@@ -4,11 +4,13 @@ import com.recurringflex.subscription.model.BillingCycle;
 import com.recurringflex.subscription.model.Plan;
 import com.recurringflex.subscription.repository.PlanRepository;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 
 @Component
+@Order(1)
 public class PlanDataSeeder implements CommandLineRunner {
 
     private final PlanRepository planRepository;
