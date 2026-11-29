@@ -57,6 +57,8 @@ app:
   seed-demo-subscriptions: ${SEED_DEMO_SUBSCRIPTIONS:true}
 
 feign:
+  circuitbreaker:
+    enabled: true
   client:
     config:
       default:

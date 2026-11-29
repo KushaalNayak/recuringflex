@@ -5,7 +5,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
 
-@FeignClient(name = "PAYMENT-SERVICE", fallbackFactory = PaymentClientFallback.class)
+@FeignClient(name = "PAYMENT-SERVICE", url = "${PAYMENT_SERVICE_URL:http://127.0.0.1:8083}", fallbackFactory = PaymentClientFallback.class)
 public interface PaymentClient {
 
     @PostMapping("/api/payments/charge")
