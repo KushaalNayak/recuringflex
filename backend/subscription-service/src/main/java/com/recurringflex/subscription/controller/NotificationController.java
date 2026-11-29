@@ -31,13 +31,13 @@ public class NotificationController {
         this.adminNotificationService = adminNotificationService;
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('ADMIN') or hasRole('USER')")
     @GetMapping
     public ResponseEntity<List<Notification>> getAll() {
         return ResponseEntity.ok(notificationService.getAll());
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('ADMIN') or hasRole('USER')")
     @PostMapping("/send-mail")
     public ResponseEntity<?> sendMail(@Valid @RequestBody MailRequest request) {
         try {
@@ -48,7 +48,7 @@ public class NotificationController {
         }
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('ADMIN') or hasRole('USER')")
     @PostMapping("/send")
     public ResponseEntity<?> sendNotification(@Valid @RequestBody AdminNotificationRequest request) {
         try {

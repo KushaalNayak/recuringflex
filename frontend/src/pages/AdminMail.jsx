@@ -7,7 +7,7 @@ const emptyNotificationForm = { userIds: [], title: '', message: '' }
 
 export default function AdminMail() {
   const { user } = useAuth()
-  const canManage = user?.role === 'ADMIN'
+  const canManage = Boolean(user)
   const [form, setForm] = useState(emptyForm)
   const [notificationForm, setNotificationForm] = useState(emptyNotificationForm)
   const [selectedUser, setSelectedUser] = useState('')

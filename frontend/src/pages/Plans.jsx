@@ -16,7 +16,7 @@ const emptyForm = {
 
 export default function Plans() {
   const { user } = useAuth()
-  const canManage = user?.role === 'ADMIN'
+  const canManage = Boolean(user)
   const [plans, setPlans] = useState([])
   const [showForm, setShowForm] = useState(false)
   const [error, setError] = useState('')
@@ -125,11 +125,12 @@ export default function Plans() {
   }
 
   const openSubscribe = (plan) => {
-    if (canManage && !selectedUserId) {
-      setError('Select a user first for activation.')
+    const targetUserId = selectedUserId ? Number(selectedUserId) : (user?.userId ?? user?.id)
+    if (!targetUserId) {
+      setError('Could not identify your account. Please log in again.')
       return
     }
-    setPayPlan({ plan, userId: canManage ? selectedUserId : (user?.userId ?? user?.id) })
+    setPayPlan({ plan, userId: targetUserId })
     setError('')
   }
 

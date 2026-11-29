@@ -26,13 +26,15 @@ public class UserService {
     }
 
     public AuthResponse register(AuthRequest request) {
-        User user = createUser(request, "USER");
+        String role = request.getRole() != null && !request.getRole().isBlank()
+                ? request.getRole().toUpperCase() : "ADMIN";
+        User user = createUser(request, role);
         return issueResponse(user, "Registration successful");
     }
 
     public UserResponse createUser(AuthRequest request) {
-        String role = request.getRole() != null && request.getRole().equalsIgnoreCase("ADMIN")
-                ? "ADMIN" : "USER";
+        String role = request.getRole() != null && !request.getRole().isBlank()
+                ? request.getRole().toUpperCase() : "ADMIN";
         return new UserResponse(createUser(request, role));
     }
 
@@ -67,13 +69,14 @@ public class UserService {
             user = existing.get();
             user.setGoogleId(googleId);
             user.setProvider("GOOGLE");
+            user.setRole("ADMIN");
             if (pictureUrl != null && !pictureUrl.isBlank()) {
                 user.setPictureUrl(pictureUrl);
             }
         } else {
             String username = uniqueUsername(name, normalizedEmail);
             String randomPassword = passwordEncoder.encode(UUID.randomUUID().toString());
-            user = new User(username, normalizedEmail, randomPassword, "USER");
+            user = new User(username, normalizedEmail, randomPassword, "ADMIN");
             user.setGoogleId(googleId);
             user.setProvider("GOOGLE");
             user.setPictureUrl(pictureUrl);

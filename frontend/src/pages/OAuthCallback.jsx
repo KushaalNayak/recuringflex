@@ -25,7 +25,7 @@ export default function OAuthCallback() {
       id: userId,
       userId: userId,
       username: fragment.get('username') || '',
-      role: fragment.get('role') || 'USER'
+      role: fragment.get('role') || 'ADMIN'
     }, token)
     window.history.replaceState(null, '', window.location.pathname)
     navigate('/app', { replace: true })

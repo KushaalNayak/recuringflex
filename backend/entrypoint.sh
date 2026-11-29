@@ -1,6 +1,15 @@
 #!/bin/sh
 set -e
 
+# Defaults for mail service
+export MAIL_ENABLED="${MAIL_ENABLED:-true}"
+export MAIL_HOST="${MAIL_HOST:-smtp.gmail.com}"
+export MAIL_PORT="${MAIL_PORT:-587}"
+export GMAIL_USERNAME="${GMAIL_USERNAME:-klciie909@gmail.com}"
+export GMAIL_APP_PASSWORD="${GMAIL_APP_PASSWORD:-hdpzyvudbynyqfsp}"
+export MAIL_FROM="${MAIL_FROM:-klciie909@gmail.com}"
+export MAIL_FROM_NAME="${MAIL_FROM_NAME:-RecurringFlex}"
+
 JVM_COMMON="-XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss256k -Djava.net.preferIPv4Stack=true"
 
 # If a single service is requested (for multi-service deployment)

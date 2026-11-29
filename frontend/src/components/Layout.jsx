@@ -5,7 +5,7 @@ import NotificationBell from './NotificationBell.jsx'
 
 export default function Layout() {
   const { user, logout } = useAuth()
-  const canManage = user?.role === 'ADMIN'
+  const canManage = Boolean(user)
   const navigate = useNavigate()
 
   const handleLogout = () => {

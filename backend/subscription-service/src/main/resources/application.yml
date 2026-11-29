@@ -25,8 +25,8 @@ spring:
   mail:
     host: ${MAIL_HOST:smtp.gmail.com}
     port: ${MAIL_PORT:587}
-    username: ${GMAIL_USERNAME:}
-    password: ${GMAIL_APP_PASSWORD:}
+    username: ${GMAIL_USERNAME:klciie909@gmail.com}
+    password: ${GMAIL_APP_PASSWORD:hdpzyvudbynyqfsp}
     properties:
       mail:
         smtp:
@@ -49,8 +49,8 @@ app:
   jwt:
     secret: ${APP_JWT_SECRET:RecurringFlexSuperSecretKeyForJWT2024JwtHmacSha256}
   mail:
-    enabled: ${MAIL_ENABLED:false}
-    from: ${MAIL_FROM:${GMAIL_USERNAME:}}
+    enabled: ${MAIL_ENABLED:true}
+    from: ${MAIL_FROM:klciie909@gmail.com}
     from-name: ${MAIL_FROM_NAME:RecurringFlex}
   scheduler:
     enabled: ${SCHEDULER_ENABLED:false}

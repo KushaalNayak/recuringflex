@@ -1,8 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { subscriptionApi } from '../services/apiClient.js'
+import { useAuth } from '../context/AuthContext.jsx'
 
 export default function PaymentModal({ plan, userId, onClose, onSuccess }) {
+  const { user: authUser } = useAuth()
+  const effectiveUserId = userId || authUser?.userId || authUser?.id
   const [step, setStep] = useState('checkout')
   const [count, setCount] = useState(6)
   const [txnId] = useState('TXN' + Math.random().toString(36).slice(2, 10).toUpperCase())
@@ -17,13 +20,14 @@ export default function PaymentModal({ plan, userId, onClose, onSuccess }) {
     if (count <= 0) {
       setStep('processing')
       subscriptionApi
-        .activate({ userId, planId: plan.id, autoRenew })
+        .activate({ userId: Number(effectiveUserId), planId: plan.id, autoRenew })
         .then((res) => {
           setStep('success')
           setTimeout(() => onSuccess && onSuccess(res.data), 1800)
         })
         .catch((e) => {
-          setError(e.response?.data?.error || 'Payment failed. Please try again.')
+          const msg = e.response?.data?.message || e.response?.data?.error || 'Payment failed. Please try again.'
+          setError(msg)
           setStep('error')
         })
       return

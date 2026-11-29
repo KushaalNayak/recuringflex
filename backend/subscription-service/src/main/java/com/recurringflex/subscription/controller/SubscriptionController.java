@@ -90,7 +90,7 @@ public class SubscriptionController {
         }
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('ADMIN') or hasRole('USER')")
     @PostMapping("/expire-due")
     public ResponseEntity<?> expireDue() {
         SubscriptionService.LifecycleCheckResult result = subscriptionService.runLifecycleCheck();

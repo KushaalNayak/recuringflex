@@ -124,13 +124,17 @@ public class SubscriptionService {
     }
 
     private boolean chargeForSubscription(Subscription subscription, String description) {
+        String ref = "SUB-" + subscription.getId();
+        if (subscription.getRenewalCount() > 0) {
+            ref += "-R" + subscription.getRenewalCount();
+        }
         Map<String, Object> paymentRequest = Map.of(
                 "userId", subscription.getUserId(),
                 "amount", subscription.getPlan().getPrice().doubleValue(),
                 "currency", "USD",
                 "method", "MOCK_CARD",
                 "description", description,
-                "referenceId", "SUB-" + subscription.getId()
+                "referenceId", ref
         );
         Map<String, Object> paymentResult = paymentClient.chargePayment(paymentRequest);
         log.info("Payment result for subscription {}: {}", subscription.getId(), paymentResult);

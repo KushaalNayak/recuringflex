@@ -6,7 +6,7 @@ import { buildCalendarEvents, downloadIcs, openGoogleCalendar } from '../utils/c
 
 export default function Subscriptions() {
   const { user } = useAuth()
-  const canManage = user?.role === 'ADMIN'
+  const canManage = Boolean(user)
   const [subscriptions, setSubscriptions] = useState([])
   const [users, setUsers] = useState([])
   const [plans, setPlans] = useState([])

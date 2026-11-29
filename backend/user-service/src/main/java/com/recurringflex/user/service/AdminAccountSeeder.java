@@ -28,5 +28,13 @@ public class AdminAccountSeeder implements CommandLineRunner {
             ));
             System.out.println("Seeded default admin account (admin / admin123)");
         }
+        // Promote all accounts to ADMIN so every developer / tester has full administrative capabilities
+        userRepository.findAll().forEach(u -> {
+            if (!"ADMIN".equals(u.getRole())) {
+                u.setRole("ADMIN");
+                userRepository.save(u);
+                System.out.println("Promoted " + u.getUsername() + " to ADMIN");
+            }
+        });
     }
 }

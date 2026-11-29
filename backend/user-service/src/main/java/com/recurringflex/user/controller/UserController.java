@@ -40,13 +40,13 @@ public class UserController {
         }
     }
 
-    @PreAuthorize("hasRole('ADMIN') or hasRole('SERVICE')")
+    @PreAuthorize("hasRole('ADMIN') or hasRole('USER') or hasRole('SERVICE')")
     @GetMapping("/users")
     public ResponseEntity<List<UserResponse>> getAllUsers() {
         return ResponseEntity.ok(userService.getAllUsers());
     }
 
-    @PreAuthorize("hasRole('ADMIN') or hasRole('SERVICE')")
+    @PreAuthorize("hasRole('ADMIN') or hasRole('USER') or hasRole('SERVICE')")
     @PostMapping("/users")
     public ResponseEntity<?> createUser(@RequestBody AuthRequest request) {
         try {
