@@ -19,22 +19,18 @@ public class AdminAccountSeeder implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        if (userRepository.findByUsername("admin").isEmpty()) {
-            userRepository.save(new User(
-                    "admin",
-                    "admin@recurringflex.com",
-                    passwordEncoder.encode("admin123"),
-                    "ADMIN"
-            ));
-            System.out.println("Seeded default admin account (admin / admin123)");
-        }
-        // Promote all accounts to ADMIN so every developer / tester has full administrative capabilities
-        userRepository.findAll().forEach(u -> {
-            if (!"ADMIN".equals(u.getRole())) {
-                u.setRole("ADMIN");
-                userRepository.save(u);
-                System.out.println("Promoted " + u.getUsername() + " to ADMIN");
+        try {
+            if (userRepository.findByUsername("admin").isEmpty()) {
+                userRepository.save(new User(
+                        "admin",
+                        "admin@recurringflex.com",
+                        passwordEncoder.encode("admin123"),
+                        "ADMIN"
+                ));
+                System.out.println("Seeded default admin account (admin / admin123)");
             }
-        });
+        } catch (Exception e) {
+            System.err.println("AdminAccountSeeder notice: " + e.getMessage());
+        }
     }
 }
