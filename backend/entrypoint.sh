@@ -13,6 +13,9 @@ echo "=========================================================="
 echo " Starting RecurringFlex Backend in Unified Mode (Railway) "
 echo "=========================================================="
 
+GATEWAY_PORT="${PORT:-8080}"
+unset PORT
+
 mkdir -p /app/logs
 
 echo "--> [1/5] Starting Eureka Server on port 8761..."
@@ -35,5 +38,6 @@ sleep 6
 
 tail -n 25 -F /app/logs/*.log 2>/dev/null &
 
-echo "--> [5/5] Starting API Gateway on public port ${PORT:-8080}..."
-exec java $JVM_COMMON -Xms32m -Xmx96m -jar /app/api-gateway.jar --server.port="${PORT:-8080}"
+echo "--> [5/5] Starting API Gateway on public port ${GATEWAY_PORT}..."
+export PORT="$GATEWAY_PORT"
+exec java $JVM_COMMON -Xms32m -Xmx96m -jar /app/api-gateway.jar --server.port="${GATEWAY_PORT}"
