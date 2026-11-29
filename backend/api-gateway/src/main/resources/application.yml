@@ -12,35 +12,35 @@ spring:
           lower-case-service-id: true
       routes:
         - id: user-service-oauth
-          uri: lb://USER-SERVICE
+          uri: ${USER_SERVICE_URL:http://localhost:8081}
           predicates:
             - Path=/oauth2/**,/login/oauth2/**
         - id: user-service-auth
-          uri: lb://USER-SERVICE
+          uri: ${USER_SERVICE_URL:http://localhost:8081}
           predicates:
             - Path=/api/auth/**
         - id: user-service-users
-          uri: lb://USER-SERVICE
+          uri: ${USER_SERVICE_URL:http://localhost:8081}
           predicates:
             - Path=/api/users/**
         - id: subscription-service-plans
-          uri: lb://SUBSCRIPTION-SERVICE
+          uri: ${SUBSCRIPTION_SERVICE_URL:http://localhost:8082}
           predicates:
             - Path=/api/plans/**
         - id: subscription-service-subs
-          uri: lb://SUBSCRIPTION-SERVICE
+          uri: ${SUBSCRIPTION_SERVICE_URL:http://localhost:8082}
           predicates:
             - Path=/api/subscriptions/**
         - id: subscription-service-analytics
-          uri: lb://SUBSCRIPTION-SERVICE
+          uri: ${SUBSCRIPTION_SERVICE_URL:http://localhost:8082}
           predicates:
             - Path=/api/analytics/**
         - id: subscription-service-notifications
-          uri: lb://SUBSCRIPTION-SERVICE
+          uri: ${SUBSCRIPTION_SERVICE_URL:http://localhost:8082}
           predicates:
             - Path=/api/notifications/**
         - id: payment-service-payments
-          uri: lb://PAYMENT-SERVICE
+          uri: ${PAYMENT_SERVICE_URL:http://localhost:8083}
           predicates:
             - Path=/api/payments/**
 
