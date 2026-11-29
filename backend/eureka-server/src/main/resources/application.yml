@@ -6,11 +6,17 @@ spring:
     name: EUREKA-SERVER
 
 eureka:
+  instance:
+    hostname: ${EUREKA_INSTANCE_HOSTNAME:localhost}
   client:
     register-with-eureka: false
     fetch-registry: false
+    service-url:
+      defaultZone: http://${eureka.instance.hostname:localhost}:${server.port:8761}/eureka/
   server:
     enable-self-preservation: false
+    wait-time-in-ms-when-sync-empty: 0
+    response-cache-update-interval-ms: 5000
     eviction-interval-timer-in-ms: 30000
 
 logging:
