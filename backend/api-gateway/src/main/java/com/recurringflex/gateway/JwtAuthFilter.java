@@ -31,8 +31,9 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
         String path = exchange.getRequest().getURI().getPath();
+        HttpMethod method = exchange.getRequest().getMethod();
 
-        if (HttpMethod.OPTIONS.equals(exchange.getRequest().getMethod()) || isPublicPath(path)) {
+        if (HttpMethod.OPTIONS.equals(method) || isPublicRequest(path, method)) {
             return chain.filter(exchange);
         }
 
@@ -52,11 +53,22 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
         return chain.filter(exchange);
     }
 
-    private boolean isPublicPath(String path) {
-        return path.startsWith("/api/auth/")
+    private boolean isPublicRequest(String path, HttpMethod method) {
+        if (path.startsWith("/api/auth/")
                 || path.startsWith("/oauth2/")
                 || path.startsWith("/login/oauth2/")
-                || path.equals("/error");
+                || path.equals("/")
+                || path.equals("/error")
+                || path.startsWith("/actuator/")) {
+            return true;
+        }
+
+        // Public GET requests: browsing plans does not require login
+        if (HttpMethod.GET.equals(method) && path.startsWith("/api/plans")) {
+            return true;
+        }
+
+        return false;
     }
 
     private Mono<Void> reject(ServerWebExchange exchange, HttpStatus status, String message) {

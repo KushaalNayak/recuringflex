@@ -9,11 +9,13 @@ export default function Notifications() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
 
+  const uid = user?.userId ?? user?.id
+
   const load = useCallback(async () => {
-    if (!user?.userId) return
+    if (!uid) return
     setLoading(true)
     try {
-      const res = await notificationApi.getByUser(user.userId)
+      const res = await notificationApi.getByUser(uid)
       setNotifications(res.data || [])
       setError('')
     } catch {
@@ -21,13 +23,13 @@ export default function Notifications() {
     } finally {
       setLoading(false)
     }
-  }, [user?.userId])
+  }, [uid])
 
   useEffect(() => { load() }, [load])
 
   const handleMarkRead = async (notification) => {
     try {
-      await notificationApi.markRead(notification.id, user.userId)
+      await notificationApi.markRead(notification.id, uid)
       await load()
     } catch {
       setError('Failed to mark notification as read.')
@@ -36,7 +38,7 @@ export default function Notifications() {
 
   const handleMarkAll = async () => {
     try {
-      await notificationApi.markAllRead(user.userId)
+      await notificationApi.markAllRead(uid)
       await load()
     } catch {
       setError('Failed to mark notifications as read.')

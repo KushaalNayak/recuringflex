@@ -11,23 +11,27 @@ export default function Payments() {
   const [filter, setFilter] = useState('ALL')
 
   const load = useCallback(async () => {
+    if (!user) return
     try {
       if (canManage) {
         const [paymentsRes, usersRes] = await Promise.all([paymentApi.getAll(), userApi.getAll()])
         const map = {}
-        usersRes.data.forEach(account => { map[account.id] = account.username })
-        setPayments(paymentsRes.data)
+        ;(usersRes.data || []).forEach(account => { map[account.id] = account.username })
+        setPayments(paymentsRes.data || [])
         setUserMap(map)
       } else {
-        const paymentsRes = await paymentApi.getByUser(user.userId)
-        setPayments(paymentsRes.data)
-        setUserMap({})
+        const uid = user.userId ?? user.id
+        if (uid) {
+          const paymentsRes = await paymentApi.getByUser(uid)
+          setPayments(paymentsRes.data || [])
+          setUserMap({})
+        }
       }
       setError('')
     } catch {
       setError('Failed to load payments.')
     }
-  }, [canManage, user?.userId])
+  }, [canManage, user])
 
   useEffect(() => { load() }, [load])
 

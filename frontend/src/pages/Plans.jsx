@@ -129,7 +129,7 @@ export default function Plans() {
       setError('Select a user first for activation.')
       return
     }
-    setPayPlan({ plan, userId: canManage ? selectedUserId : user.userId })
+    setPayPlan({ plan, userId: canManage ? selectedUserId : (user?.userId ?? user?.id) })
     setError('')
   }
 

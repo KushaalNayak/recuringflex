@@ -16,9 +16,12 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true)
 
   const load = useCallback(async () => {
+    if (!user) return
+
+    setLoading(true)
     try {
       const plansRes = await planApi.getAll(canManage)
-      setPlans(plansRes.data)
+      setPlans(plansRes.data || [])
 
       if (canManage) {
         const [subsRes, usersRes, paymentsRes] = await Promise.all([
@@ -26,10 +29,10 @@ export default function Dashboard() {
           userApi.getAll(),
           paymentApi.getAll()
         ])
-        const subs = subsRes.data
-        const payments = paymentsRes.data
+        const subs = subsRes.data || []
+        const payments = paymentsRes.data || []
         const map = {}
-        usersRes.data.forEach((account) => { map[account.id] = account.username })
+        ;(usersRes.data || []).forEach((account) => { map[account.id] = account.username })
         setUserMap(map)
         setStats({
           active: subs.filter(s => s.status === 'ACTIVE').length,
@@ -41,30 +44,34 @@ export default function Dashboard() {
         setRecentSubs(subs.slice(-5).reverse())
         setRecentPayments(payments.slice(-5).reverse())
       } else {
-        const [subsRes, paymentsRes] = await Promise.all([
-          subscriptionApi.getByUser(user.userId),
-          paymentApi.getByUser(user.userId)
-        ])
-        const subs = subsRes.data
-        const payments = paymentsRes.data
-        setUserMap({})
-        setStats({
-          active: subs.filter(s => s.status === 'ACTIVE').length,
-          expired: subs.filter(s => s.status === 'EXPIRED').length,
-          cancelled: subs.filter(s => s.status === 'CANCELLED').length,
-          total: subs.length
-        })
-        setRevenue(payments.filter(p => p.status === 'SUCCESS').reduce((a, p) => a + Number(p.amount), 0))
-        setRecentSubs(subs.slice(-5).reverse())
-        setRecentPayments(payments.slice(-5).reverse())
+        const uid = user.userId ?? user.id
+        if (uid) {
+          const [subsRes, paymentsRes] = await Promise.all([
+            subscriptionApi.getByUser(uid),
+            paymentApi.getByUser(uid)
+          ])
+          const subs = subsRes.data || []
+          const payments = paymentsRes.data || []
+          setUserMap({})
+          setStats({
+            active: subs.filter(s => s.status === 'ACTIVE').length,
+            expired: subs.filter(s => s.status === 'EXPIRED').length,
+            cancelled: subs.filter(s => s.status === 'CANCELLED').length,
+            total: subs.length
+          })
+          setRevenue(payments.filter(p => p.status === 'SUCCESS').reduce((a, p) => a + Number(p.amount), 0))
+          setRecentSubs(subs.slice(-5).reverse())
+          setRecentPayments(payments.slice(-5).reverse())
+        }
       }
       setError('')
-    } catch {
+    } catch (err) {
+      console.error('Failed to load workspace data:', err)
       setError('Failed to load workspace data. Are the services running?')
     } finally {
       setLoading(false)
     }
-  }, [canManage, user?.userId])
+  }, [canManage, user])
 
   useEffect(() => { load() }, [load])
 

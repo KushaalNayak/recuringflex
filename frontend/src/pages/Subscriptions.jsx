@@ -16,6 +16,7 @@ export default function Subscriptions() {
   const [activation, setActivation] = useState({ userId: '', planId: '' })
 
   const load = useCallback(async () => {
+    if (!user) return
     try {
       if (canManage) {
         const [subsRes, usersRes, plansRes] = await Promise.all([
@@ -23,23 +24,26 @@ export default function Subscriptions() {
           userApi.getAll(),
           planApi.getAll(true)
         ])
-        setSubscriptions(subsRes.data)
-        setUsers(usersRes.data)
-        setPlans(plansRes.data)
+        setSubscriptions(subsRes.data || [])
+        setUsers(usersRes.data || [])
+        setPlans(plansRes.data || [])
       } else {
-        const [subsRes, plansRes] = await Promise.all([
-          subscriptionApi.getByUser(user.userId),
-          planApi.getAll()
-        ])
-        setSubscriptions(subsRes.data)
-        setUsers([])
-        setPlans(plansRes.data)
+        const uid = user.userId ?? user.id
+        if (uid) {
+          const [subsRes, plansRes] = await Promise.all([
+            subscriptionApi.getByUser(uid),
+            planApi.getAll()
+          ])
+          setSubscriptions(subsRes.data || [])
+          setUsers([])
+          setPlans(plansRes.data || [])
+        }
       }
       setError('')
     } catch {
       setError('Failed to load subscriptions.')
     }
-  }, [canManage, user?.userId])
+  }, [canManage, user])
 
   useEffect(() => { load() }, [load])
 

@@ -13,9 +13,16 @@ export function AuthProvider({ children }) {
   const [token, setToken] = useState(() => localStorage.getItem('token'))
 
   const login = (userData, tokenData) => {
-    localStorage.setItem('user', JSON.stringify(userData))
+    const rawId = userData?.userId ?? userData?.id
+    const resolvedId = rawId != null ? (Number(rawId) || rawId) : null
+    const normalizedUser = {
+      ...userData,
+      id: resolvedId,
+      userId: resolvedId
+    }
+    localStorage.setItem('user', JSON.stringify(normalizedUser))
     localStorage.setItem('token', tokenData)
-    setUser(userData)
+    setUser(normalizedUser)
     setToken(tokenData)
   }
 

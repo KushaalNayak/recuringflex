@@ -10,12 +10,14 @@ export default function NotificationBell() {
   const [open, setOpen] = useState(false)
   const containerRef = useRef(null)
 
+  const uid = user?.userId ?? user?.id
+
   const load = async () => {
-    if (!user?.userId) return
+    if (!uid) return
     try {
       const [countRes, itemsRes] = await Promise.all([
-        notificationApi.getUnreadCount(user.userId),
-        notificationApi.getByUser(user.userId)
+        notificationApi.getUnreadCount(uid),
+        notificationApi.getByUser(uid)
       ])
       setCount(Number(countRes.data.count) || 0)
       setItems((itemsRes.data || []).slice(0, 5))
@@ -28,7 +30,7 @@ export default function NotificationBell() {
     load()
     const timer = setInterval(load, 60000)
     return () => clearInterval(timer)
-  }, [user?.userId])
+  }, [uid])
 
   useEffect(() => {
     const handleClick = (event) => {
@@ -40,7 +42,7 @@ export default function NotificationBell() {
 
   const handleMarkRead = async (notification) => {
     try {
-      await notificationApi.markRead(notification.id, user.userId)
+      await notificationApi.markRead(notification.id, uid)
       await load()
     } catch {
       setOpen(false)
@@ -49,14 +51,14 @@ export default function NotificationBell() {
 
   const handleMarkAll = async () => {
     try {
-      await notificationApi.markAllRead(user.userId)
+      await notificationApi.markAllRead(uid)
       await load()
     } catch {
       setOpen(false)
     }
   }
 
-  if (!user?.userId) return null
+  if (!uid) return null
 
   return (
     <div className="notification-container" ref={containerRef}>

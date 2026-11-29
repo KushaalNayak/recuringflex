@@ -18,10 +18,14 @@ export default function OAuthCallback() {
       return
     }
 
+    const rawId = fragment.get('userId')
+    const userId = rawId != null ? (Number(rawId) || rawId) : null
+
     login({
-      userId: fragment.get('userId'),
-      username: fragment.get('username'),
-      role: fragment.get('role')
+      id: userId,
+      userId: userId,
+      username: fragment.get('username') || '',
+      role: fragment.get('role') || 'USER'
     }, token)
     window.history.replaceState(null, '', window.location.pathname)
     navigate('/app', { replace: true })
