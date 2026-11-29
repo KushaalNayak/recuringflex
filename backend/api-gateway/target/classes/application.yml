@@ -12,35 +12,35 @@ spring:
           lower-case-service-id: true
       routes:
         - id: user-service-oauth
-          uri: ${USER_SERVICE_URL:http://localhost:8081}
+          uri: ${USER_SERVICE_URL:http://127.0.0.1:8081}
           predicates:
             - Path=/oauth2/**,/login/oauth2/**
         - id: user-service-auth
-          uri: ${USER_SERVICE_URL:http://localhost:8081}
+          uri: ${USER_SERVICE_URL:http://127.0.0.1:8081}
           predicates:
             - Path=/api/auth/**
         - id: user-service-users
-          uri: ${USER_SERVICE_URL:http://localhost:8081}
+          uri: ${USER_SERVICE_URL:http://127.0.0.1:8081}
           predicates:
             - Path=/api/users/**
         - id: subscription-service-plans
-          uri: ${SUBSCRIPTION_SERVICE_URL:http://localhost:8082}
+          uri: ${SUBSCRIPTION_SERVICE_URL:http://127.0.0.1:8082}
           predicates:
             - Path=/api/plans/**
         - id: subscription-service-subs
-          uri: ${SUBSCRIPTION_SERVICE_URL:http://localhost:8082}
+          uri: ${SUBSCRIPTION_SERVICE_URL:http://127.0.0.1:8082}
           predicates:
             - Path=/api/subscriptions/**
         - id: subscription-service-analytics
-          uri: ${SUBSCRIPTION_SERVICE_URL:http://localhost:8082}
+          uri: ${SUBSCRIPTION_SERVICE_URL:http://127.0.0.1:8082}
           predicates:
             - Path=/api/analytics/**
         - id: subscription-service-notifications
-          uri: ${SUBSCRIPTION_SERVICE_URL:http://localhost:8082}
+          uri: ${SUBSCRIPTION_SERVICE_URL:http://127.0.0.1:8082}
           predicates:
             - Path=/api/notifications/**
         - id: payment-service-payments
-          uri: ${PAYMENT_SERVICE_URL:http://localhost:8083}
+          uri: ${PAYMENT_SERVICE_URL:http://127.0.0.1:8083}
           predicates:
             - Path=/api/payments/**
 
